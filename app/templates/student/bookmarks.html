@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}Saved &amp; Waitlist - Granthify{% endblock %}
+{% block topbar_context %}Saved &amp; Waitlist{% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Saved Reading List &amp; Waitlist</h1>
+        <p class="v-page-subtitle">Your bookmarked titles and reservation notifications for out-of-stock volumes.</p>
+    </div>
+    <a href="{{ url_for('student.catalog') }}" class="btn-v-secondary">
+        <i class="bi bi-book"></i> Explore Catalog
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Saved Bookmarks -->
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="v-section-title">Bookmarked Titles</h2>
+            <span class="v-pill">{{ saved_items|length }} Saved</span>
+        </div>
+        <div class="v-list-container">
+            {% for bm in saved_items %}
+                {% set b = bm.book %}
+                <div class="v-list-row">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="v-item-avatar">{{ b.category[:2]|upper }}</div>
+                        <div class="min-w-0">
+                            <div class="fw-semibold text-white text-truncate">{{ b.title }}</div>
+                            <div class="text-muted text-truncate" style="font-size:0.76rem;">
+                                {{ b.author }} &bull; <span class="v-mono">{{ b.shelf_location }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="v-list-row-right d-flex align-items-center gap-2 flex-shrink-0">
+                        {% if b.available_copies > 0 %}
+                            <span class="badge badge-in-stock">{{ b.available_copies }} avail</span>
+                            {% if b.id not in active_book_ids %}
+                                <form method="POST" action="{{ url_for('student.request_book', book_id=b.id) }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <button type="submit" class="btn-v-primary py-1 px-2" style="font-size:0.74rem;">Request</button>
+                                </form>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge badge-out-stock">Out</span>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('student.toggle_bookmark', book_id=b.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn-v-ghost py-1 px-2" title="Remove bookmark">
+                                <i class="bi bi-trash text-danger"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted small">
+                    No saved books yet. Star any book in the catalog to save it here.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Waitlist Queue -->
+    <div class="col-lg-5">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="v-section-title">Restock Waitlist</h2>
+            <span class="v-pill">{{ waitlist_items|length }} Queued</span>
+        </div>
+        <div class="v-list-container">
+            {% for wl in waitlist_items %}
+                {% set b = wl.book %}
+                <div class="v-list-row">
+                    <div class="min-w-0">
+                        <div class="fw-semibold text-white text-truncate">{{ b.title }}</div>
+                        <div class="text-muted" style="font-size:0.75rem;">
+                            {% if wl.status == 'notified' or b.available_copies > 0 %}
+                                <span class="text-success fw-medium">Copy now available!</span>
+                            {% else %}
+                                Waiting for copy return
+                            {% endif %}
+                        </div>
+                    </div>
+                    <div class="v-list-row-right d-flex align-items-center gap-2 flex-shrink-0">
+                        {% if b.available_copies > 0 and b.id not in active_book_ids %}
+                            <form method="POST" action="{{ url_for('student.request_book', book_id=b.id) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-v-primary py-1 px-2" style="font-size:0.74rem;">Request</button>
+                            </form>
+                        {% endif %}
+                        <form method="POST" action="{{ url_for('student.toggle_waitlist', book_id=b.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Leave</button>
+                        </form>
+                    </div>
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted small">
+                    Not waiting on any out-of-stock books.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

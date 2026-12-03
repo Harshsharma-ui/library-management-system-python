@@ -13,7 +13,9 @@ app = create_app(env_name)
 # Ensure database tables exist and auto-seed when deploying to Vercel/serverless
 with app.app_context():
     try:
+        from app.utils import ensure_schema_columns
         db.create_all()
+        ensure_schema_columns()
         # If running on Vercel and database is empty, auto-seed demo data
         if os.getenv('VERCEL'):
             from app.models import User

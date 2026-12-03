@@ -1,128 +1,261 @@
 {% extends "base.html" %}
 
-{% block title %}Granthify – College Library Management System{% endblock %}
+{% block title %}Granthify – Library Management Platform{% endblock %}
+{% block topbar_context %}Overview{% endblock %}
 
 {% block content %}
-<div class="container py-4">
-    <!-- Hero Section -->
-    <div class="p-5 mb-4 bg-light rounded-4 border shadow-sm" style="background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);">
-        <div class="container-fluid py-3">
-            <div class="row align-items-center">
-                <div class="col-lg-8">
-                    <span class="badge bg-primary px-3 py-2 mb-3 rounded-pill text-uppercase">
-                        <i class="bi bi-shield-shaded me-1"></i> Secure Library Management System
-                    </span>
-                    <h1 class="display-4 fw-bold text-dark">Granthify</h1>
-                    <p class="fs-5 text-secondary">
-                        A robust, cyber-hardened Library Management System built with Python Flask, SQLAlchemy ORM, and modern web defenses. Designed for academic institutions requiring strict security, role-based controls, and automated circulation management.
-                    </p>
-                    <div class="d-flex flex-wrap gap-2 mt-4">
-                        <a href="{{ url_for('main.public_catalog') }}" class="btn btn-primary btn-lg px-4">
-                            <i class="bi bi-search me-2"></i>Browse Books
-                        </a>
-                        <a href="{{ url_for('auth.login') }}" class="btn btn-outline-dark btn-lg px-4">
-                            <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
-                        </a>
-                        <a href="{{ url_for('auth.register') }}" class="btn btn-outline-secondary btn-lg px-4">
-                            <i class="bi bi-person-plus me-2"></i>Student Registration
-                        </a>
-                    </div>
-                </div>
-                <div class="col-lg-4 text-center mt-4 mt-lg-0">
-                    <div class="p-4 bg-white rounded-3 shadow-sm border">
-                        <i class="bi bi-shield-lock-fill text-primary" style="font-size: 5rem;"></i>
-                        <h5 class="fw-bold mt-2">Zero-Trust Ready</h5>
-                        <p class="text-muted small mb-0">Engineered with defensive security, rate-limiting lockout, and complete activity auditing.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
+<!-- Top Search, Filter & View Toolbar (Matches Vercel Overview Toolbar) -->
+<div class="v-toolbar">
+    <div class="v-search-wrap">
+        <i class="bi bi-search v-search-icon"></i>
+        <input type="text" id="overviewLiveSearch" placeholder="Search books, authors, ISBN, or shelves..." autocomplete="off">
+        <span class="v-kbd d-none d-sm-inline">/</span>
     </div>
 
-    <!-- Security Highlights Grid -->
-    <div class="row g-4 mb-5">
-        <div class="col-md-4">
-            <div class="card h-100 border-0 shadow-sm p-3">
-                <div class="card-body">
-                    <div class="d-inline-flex p-3 rounded-3 bg-primary bg-opacity-10 text-primary mb-3">
-                        <i class="bi bi-key-fill fs-3"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">Adaptive Bcrypt Hashing</h5>
-                    <p class="card-text text-muted">
-                        User passwords are salted and hashed using the adaptive Blowfish-based Bcrypt algorithm (work factor 12) protecting credentials against GPU brute-force and rainbow table attacks.
-                    </p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100 border-0 shadow-sm p-3">
-                <div class="card-body">
-                    <div class="d-inline-flex p-3 rounded-3 bg-danger bg-opacity-10 text-danger mb-3">
-                        <i class="bi bi-shield-x fs-3"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">Account Lockout & Limiting</h5>
-                    <p class="card-text text-muted">
-                        Intrusion prevention triggers an automatic 15-minute temporary lockout after 5 consecutive failed login attempts, recorded into audit logs with the client's IP address.
-                    </p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card h-100 border-0 shadow-sm p-3">
-                <div class="card-body">
-                    <div class="d-inline-flex p-3 rounded-3 bg-success bg-opacity-10 text-success mb-3">
-                        <i class="bi bi-database-lock fs-3"></i>
-                    </div>
-                    <h5 class="card-title fw-bold">SQL Injection Immunity</h5>
-                    <p class="card-text text-muted">
-                        Every database query is orchestrated through SQLAlchemy ORM with strictly parameterized queries, isolating user data inputs from SQL execution plans.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Featured Books Showcase -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div>
-            <h3 class="fw-bold mb-0">Library Catalog Highlights</h3>
-            <p class="text-muted small">Explore recent additions to the institutional library repository.</p>
-        </div>
-        <a href="{{ url_for('main.public_catalog') }}" class="btn btn-outline-primary btn-sm">
-            View Full Catalog <i class="bi bi-arrow-right ms-1"></i>
-        </a>
-    </div>
-
-    <div class="row g-3">
-        {% for book in featured_books %}
-            <div class="col-md-6 col-lg-4">
-                <div class="card h-100 border shadow-sm">
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <span class="badge bg-secondary-subtle text-dark border">{{ book.category }}</span>
-                            {% if book.available_copies > 0 %}
-                                <span class="badge badge-in-stock"><i class="bi bi-check2 me-1"></i>{{ book.available_copies }} Available</span>
-                            {% else %}
-                                <span class="badge badge-out-stock">Out of Stock</span>
-                            {% endif %}
-                        </div>
-                        <h5 class="card-title fw-bold mb-1">{{ book.title }}</h5>
-                        <h6 class="card-subtitle text-muted mb-2">By {{ book.author }}</h6>
-                        <p class="card-text text-muted small flex-grow-1">
-                            {{ book.description[:110] }}{% if book.description|length > 110 %}...{% endif %}
-                        </p>
-                        <div class="d-flex justify-content-between align-items-center pt-2 border-top text-muted small">
-                            <span><i class="bi bi-upc-scan me-1"></i>{{ book.isbn }}</span>
-                            <span><i class="bi bi-geo-alt me-1"></i>{{ book.shelf_location }}</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        {% else %}
-            <div class="col-12 text-center py-4 text-muted">
-                <p>No books added yet. Run the database seed script to populate library books.</p>
-            </div>
+    <select id="overviewCategorySelect" class="form-select" style="width:auto; min-width:155px; height:38px;">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+            <option value="{{ cat }}">{{ cat }}</option>
         {% endfor %}
+    </select>
+
+    <div class="v-view-toggle" role="group" aria-label="View toggle">
+        <button type="button" id="viewToggleGrid" class="v-view-btn" title="Grid view">
+            <i class="bi bi-grid"></i>
+        </button>
+        <button type="button" id="viewToggleList" class="v-view-btn active" title="List view">
+            <i class="bi bi-list-ul"></i>
+        </button>
+    </div>
+
+    <a href="{{ url_for('main.public_catalog') }}" class="btn-v-secondary" style="height:38px;">
+        <i class="bi bi-sliders2"></i> <span class="d-none d-sm-inline">Advanced Search</span>
+    </a>
+</div>
+
+<!-- Two-Column Vercel-Style Overview Grid -->
+<div class="row g-4">
+    <!-- Left Column: Usage Telemetry, Quick Demo / Alerts, Category Breakdown -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <!-- Usage / Telemetry Card -->
+        <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="v-section-title">Library Telemetry</h2>
+                <span class="text-muted" style="font-size:0.75rem;">Real-time</span>
+            </div>
+            <div class="v-card">
+                <div class="v-card-header py-2">
+                    <span class="text-muted small"><i class="bi bi-calendar3 me-1"></i> Active Repository</span>
+                    <a href="{{ url_for('main.security_center') }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Security</a>
+                </div>
+                <div class="v-card-body py-2">
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-blue"></span> Available Copies
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ available_copies }} / {{ total_copies }}</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-green"></span> Active Loans
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ active_loans }} issued</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-amber"></span> Catalog Titles
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ total_titles }} titles</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-green"></span> Registered Students
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ total_students }} members</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Alerts / Instant Sandbox Card -->
+        <div>
+            <h2 class="v-section-title mb-2">Interactive Sandbox</h2>
+            <div class="v-card">
+                <div class="v-card-body text-center py-4">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:38px;height:38px;background:var(--v-elevated);border:1px solid var(--v-border-strong);">
+                        <i class="bi bi-lightning-charge text-white"></i>
+                    </div>
+                    <div class="fw-medium text-white small mb-1">Try Granthify Instantly</div>
+                    <p class="text-muted mb-3" style="font-size:0.78rem;">
+                        Tour the Admin Circulation Desk or Student Portal in one click, or create your own student account.
+                    </p>
+                    <div class="d-flex flex-wrap justify-content-center gap-2">
+                        <form method="POST" action="{{ url_for('auth.demo_login', role='student') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn-v-primary">Student Demo</button>
+                        </form>
+                        <form method="POST" action="{{ url_for('auth.demo_login', role='admin') }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn-v-secondary">Admin Demo</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Distribution Card -->
+        <div>
+            <h2 class="v-section-title mb-2">Collection Breakdown</h2>
+            <div class="v-card">
+                <div class="v-card-body">
+                    {% for cat in category_stats %}
+                        <div class="mb-2 {% if loop.last %}mb-0{% endif %}">
+                            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.78rem;">
+                                <span class="text-muted">{{ cat.name }}</span>
+                                <span class="v-mono text-white">{{ cat.count }}</span>
+                            </div>
+                            <div class="v-progress">
+                                <div class="v-progress-bar" style="width: {{ cat.pct }}%;"></div>
+                            </div>
+                        </div>
+                    {% else %}
+                        <div class="text-muted small text-center py-2">No catalog categories indexed yet.</div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Catalog Repository List / Grid (Mirrors Vercel Projects List) -->
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="v-section-title">Catalog Repository</h2>
+            <div class="d-flex align-items-center gap-2">
+                <span class="v-pill">{{ featured_books|length }} Volumes</span>
+                <a href="{{ url_for('main.public_catalog') }}" class="btn-v-ghost py-1 px-2" style="font-size:0.76rem;">
+                    Full Catalog <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- List View (Default - Vercel Project Row Layout) -->
+        <div id="overviewBookList" class="v-list-container">
+            {% for book in featured_books %}
+                <div class="v-list-row v-book-item"
+                     data-category="{{ book.category }}"
+                     data-search="{{ book.title }} {{ book.author }} {{ book.isbn }} {{ book.category }} {{ book.shelf_location }}">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <div class="v-item-avatar">
+                            {{ book.category[:2]|upper }}
+                        </div>
+                        <div class="min-w-0">
+                            <a href="#"
+                               class="fw-semibold text-white d-block text-truncate js-inspect-book"
+                               data-title="{{ book.title }}"
+                               data-author="{{ book.author }}"
+                               data-isbn="{{ book.isbn }}"
+                               data-category="{{ book.category }}"
+                               data-shelf="{{ book.shelf_location }}"
+                               data-available="{{ book.available_copies }}"
+                               data-total="{{ book.total_copies }}"
+                               data-description="{{ book.description }}">
+                                {{ book.title }}
+                            </a>
+                            <div class="text-muted text-truncate" style="font-size:0.77rem;">
+                                {{ book.author }} &bull; <span class="v-mono">{{ book.shelf_location }}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="v-list-row-right d-flex align-items-center gap-3 flex-shrink-0">
+                        <div class="d-none d-md-block text-end">
+                            <div class="v-mono text-muted" style="font-size:0.74rem;">{{ book.isbn }}</div>
+                            <div class="text-muted" style="font-size:0.72rem;">{{ book.category }}</div>
+                        </div>
+
+                        {% if book.available_copies > 2 %}
+                            <span class="badge badge-in-stock">{{ book.available_copies }}/{{ book.total_copies }} avail</span>
+                        {% elif book.available_copies > 0 %}
+                            <span class="badge badge-low-stock">{{ book.available_copies }}/{{ book.total_copies }} low</span>
+                        {% else %}
+                            <span class="badge badge-out-stock">Out of stock</span>
+                        {% endif %}
+
+                        <div class="d-flex align-items-center gap-1">
+                            <button type="button"
+                                    class="btn-v-secondary py-1 px-2 js-inspect-book"
+                                    style="font-size:0.75rem;"
+                                    data-title="{{ book.title }}"
+                                    data-author="{{ book.author }}"
+                                    data-isbn="{{ book.isbn }}"
+                                    data-category="{{ book.category }}"
+                                    data-shelf="{{ book.shelf_location }}"
+                                    data-available="{{ book.available_copies }}"
+                                    data-total="{{ book.total_copies }}"
+                                    data-description="{{ book.description }}">
+                                <i class="bi bi-qr-code"></i> Inspect
+                            </button>
+                            <a href="{{ url_for('auth.login') }}" class="btn-v-ghost py-1 px-2" title="Sign in to request">
+                                <i class="bi bi-arrow-up-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="p-4 text-center text-muted small">
+                    No books indexed yet. Sign in as Admin to add volumes.
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Grid View (Toggleable) -->
+        <div id="overviewBookGrid" class="row g-3 d-none">
+            {% for book in featured_books %}
+                <div class="col-md-6 v-book-item"
+                     data-category="{{ book.category }}"
+                     data-search="{{ book.title }} {{ book.author }} {{ book.isbn }} {{ book.category }} {{ book.shelf_location }}">
+                    <div class="v-card h-100 d-flex flex-column">
+                        <div class="v-card-body d-flex flex-column flex-grow-1">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <span class="v-pill">{{ book.category }}</span>
+                                {% if book.available_copies > 0 %}
+                                    <span class="badge badge-in-stock">{{ book.available_copies }} In Stock</span>
+                                {% else %}
+                                    <span class="badge badge-out-stock">Out of Stock</span>
+                                {% endif %}
+                            </div>
+                            <h6 class="fw-semibold text-white mb-1">{{ book.title }}</h6>
+                            <div class="text-muted small mb-2">By {{ book.author }}</div>
+                            <p class="text-muted small flex-grow-1 mb-3">
+                                {{ book.description[:100] }}{% if book.description|length > 100 %}...{% endif %}
+                            </p>
+                            <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--v-border)!important;">
+                                <span class="v-mono text-muted" style="font-size:0.73rem;">{{ book.shelf_location }}</span>
+                                <div class="d-flex gap-2">
+                                    <button type="button"
+                                            class="btn-v-secondary py-1 px-2 js-inspect-book"
+                                            style="font-size:0.74rem;"
+                                            data-title="{{ book.title }}"
+                                            data-author="{{ book.author }}"
+                                            data-isbn="{{ book.isbn }}"
+                                            data-category="{{ book.category }}"
+                                            data-shelf="{{ book.shelf_location }}"
+                                            data-available="{{ book.available_copies }}"
+                                            data-total="{{ book.total_copies }}"
+                                            data-description="{{ book.description }}">
+                                        Inspect
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div id="overviewEmptyNotice" class="v-card p-4 text-center text-muted small mt-3 d-none">
+            No books match your live filter criteria.
+        </div>
     </div>
 </div>
 {% endblock %}

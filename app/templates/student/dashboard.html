@@ -1,185 +1,256 @@
 {% extends "base.html" %}
 
-{% block title %}Student Dashboard - Granthify{% endblock %}
+{% block title %}Student Overview - Granthify{% endblock %}
+{% block topbar_context %}Overview{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <!-- Welcome Header -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">Student Portal</h2>
-            <p class="text-muted small mb-0">
-                Welcome back, <strong>{{ current_user.full_name }}</strong> (Roll No: <span class="badge bg-secondary-subtle text-dark border">{{ current_user.roll_number }}</span>)
-            </p>
-        </div>
-        <div class="d-flex gap-2 mt-3 mt-md-0">
-            <a href="{{ url_for('student.catalog') }}" class="btn btn-primary btn-sm">
-                <i class="bi bi-search me-1"></i> Browse Catalog
-            </a>
-            <a href="{{ url_for('student.my_books') }}" class="btn btn-outline-dark btn-sm">
-                <i class="bi bi-bookmark-check me-1"></i> My Issued Books
-            </a>
-        </div>
+<!-- Top Toolbar -->
+<div class="v-toolbar">
+    <div class="v-search-wrap">
+        <i class="bi bi-search v-search-icon"></i>
+        <input type="text" id="overviewLiveSearch" placeholder="Quick filter recent titles or active loans..." autocomplete="off">
+        <span class="v-kbd d-none d-sm-inline">/</span>
     </div>
 
-    <!-- Student Stats Overview -->
-    <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number">{{ active_loans|length }}</div>
-                        <div class="stat-label">Currently Borrowed</div>
+    <div class="v-view-toggle" role="group" aria-label="View toggle">
+        <button type="button" id="viewToggleGrid" class="v-view-btn" title="Grid view">
+            <i class="bi bi-grid"></i>
+        </button>
+        <button type="button" id="viewToggleList" class="v-view-btn active" title="List view">
+            <i class="bi bi-list-ul"></i>
+        </button>
+    </div>
+
+    <a href="{{ url_for('student.catalog') }}" class="btn-v-primary" style="height:38px;">
+        <i class="bi bi-search"></i> Browse Catalog
+    </a>
+</div>
+
+<!-- Two-Column Vercel Overview Split -->
+<div class="row g-4">
+    <!-- Left Column: Usage Telemetry + Alerts + Digital Pass -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <!-- Usage / Student Telemetry -->
+        <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="v-section-title">Account Usage</h2>
+                <span class="v-pill v-mono">{{ current_user.roll_number }}</span>
+            </div>
+            <div class="v-card">
+                <div class="v-card-header py-2">
+                    <span class="text-muted small"><i class="bi bi-person-badge me-1"></i> {{ current_user.full_name }}</span>
+                    <button type="button" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;" data-bs-toggle="modal" data-bs-target="#libraryPassModal">
+                        Pass QR
+                    </button>
+                </div>
+                <div class="v-card-body py-2">
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-blue"></span> Active Loans
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ active_loans|length }} / 3 max</span>
                     </div>
-                    <div class="icon-box bg-primary bg-opacity-10 text-primary">
-                        <i class="bi bi-book-half"></i>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring {% if overdue_count > 0 %}v-ring-red{% elif due_soon_count > 0 %}v-ring-amber{% else %}v-ring-green{% endif %}"></span>
+                            Due / Overdue
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ overdue_count + due_soon_count }} alerts</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-amber"></span> Pending Requests
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ pending_requests|length }} awaiting</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring {% if unpaid_fines_total > 0 %}v-ring-red{% else %}v-ring-green{% endif %}"></span>
+                            Pending Fines
+                        </span>
+                        <span class="v-mono {% if unpaid_fines_total > 0 %}text-danger{% else %}text-white{% endif %} fw-medium">₹{{ unpaid_fines_total }}</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-blue"></span> Saved &amp; Waitlist
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ bookmarks_count }} / {{ waitlist_count }}</span>
                     </div>
                 </div>
-                <div class="mt-2 text-muted small">Max allowed: 3 active books</div>
             </div>
         </div>
 
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number {% if overdue_count > 0 %}text-danger{% elif due_soon_count > 0 %}text-warning{% endif %}">
-                            {{ overdue_count + due_soon_count }}
-                        </div>
-                        <div class="stat-label">Due Soon / Overdue</div>
+        <!-- Alerts Box -->
+        <div>
+            <h2 class="v-section-title mb-2">Alerts</h2>
+            <div class="v-card">
+                <div class="v-card-body text-center py-4">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:38px;height:38px;background:var(--v-elevated);border:1px solid var(--v-border-strong);">
+                        <i class="bi {% if overdue_count > 0 or unpaid_fines_total > 0 %}bi-exclamation-triangle text-danger{% else %}bi-bell text-white{% endif %}"></i>
                     </div>
-                    <div class="icon-box {% if overdue_count > 0 %}bg-danger bg-opacity-10 text-danger{% else %}bg-warning bg-opacity-10 text-warning{% endif %}">
-                        <i class="bi bi-alarm-fill"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">
                     {% if overdue_count > 0 %}
-                        <span class="text-danger fw-semibold">{{ overdue_count }} overdue</span>
+                        <div class="fw-medium text-danger small mb-1">{{ overdue_count }} Overdue Book(s)</div>
+                        <p class="text-muted mb-3" style="font-size:0.78rem;">Please return overdue copies promptly to stop daily fine accrual.</p>
+                        <a href="{{ url_for('student.my_books') }}" class="btn-v-danger">Inspect Overdue</a>
+                    {% elif unpaid_fines_total > 0 %}
+                        <div class="fw-medium text-warning small mb-1">₹{{ unpaid_fines_total }} Unpaid Fine</div>
+                        <p class="text-muted mb-3" style="font-size:0.78rem;">View your fine breakdown and clear dues at the library counter.</p>
+                        <a href="{{ url_for('student.my_fines') }}" class="btn-v-secondary">View Fines</a>
                     {% else %}
-                        All loans on time
+                        <div class="fw-medium text-white small mb-1">All Clear</div>
+                        <p class="text-muted mb-3" style="font-size:0.78rem;">No overdue loans or unpaid penalties. Completed {{ history_count }} past loans.</p>
+                        <a href="{{ url_for('student.bookmarks') }}" class="btn-v-secondary">Reading List ({{ bookmarks_count }})</a>
                     {% endif %}
                 </div>
             </div>
         </div>
+    </div>
 
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number text-warning">{{ pending_requests|length }}</div>
-                        <div class="stat-label">Pending Requests</div>
-                    </div>
-                    <div class="icon-box bg-warning bg-opacity-10 text-warning">
-                        <i class="bi bi-clock-history"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">Awaiting librarian approval</div>
+    <!-- Right Column: Active Loans + Recently Added Books -->
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        <!-- Active Loans Section -->
+        <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="v-section-title">Active Borrowings</h2>
+                <a href="{{ url_for('student.my_books') }}" class="btn-v-ghost py-1 px-2" style="font-size:0.76rem;">
+                    Manage Loans <i class="bi bi-arrow-right"></i>
+                </a>
             </div>
-        </div>
-
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number {% if unpaid_fines_total > 0 %}text-danger{% else %}text-success{% endif %}">
-                            ₹{{ unpaid_fines_total }}
+            <div class="v-list-container">
+                {% for loan in active_loans %}
+                    <div class="v-list-row">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <div class="v-item-avatar">
+                                <i class="bi bi-journal-bookmark"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="fw-semibold text-white text-truncate">{{ loan.book.title }}</div>
+                                <div class="text-muted text-truncate" style="font-size:0.76rem;">
+                                    {{ loan.book.author }} &bull; Due {{ loan.due_date.strftime('%d %b %Y') if loan.due_date else '-' }}
+                                </div>
+                            </div>
                         </div>
-                        <div class="stat-label">Pending Fine</div>
-                    </div>
-                    <div class="icon-box {% if unpaid_fines_total > 0 %}bg-danger bg-opacity-10 text-danger{% else %}bg-success bg-opacity-10 text-success{% endif %}">
-                        <i class="bi bi-wallet2"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">
-                    <a href="{{ url_for('student.my_fines') }}" class="text-decoration-none">View fine breakdown &rarr;</a>
-                </div>
-            </div>
-        </div>
-    </div>
 
-    <!-- Active Books Section -->
-    <div class="card shadow-sm border-0 mb-4">
-        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0 fs-6 fw-bold text-dark"><i class="bi bi-journal-bookmark-fill me-2 text-primary"></i>My Active Issued Books</h5>
-            <a href="{{ url_for('student.my_books') }}" class="btn btn-outline-primary btn-sm">Full Details</a>
-        </div>
-        <div class="table-responsive">
-            <table class="table custom-table table-hover mb-0">
-                <thead>
-                    <tr>
-                        <th>Book Title</th>
-                        <th>Author</th>
-                        <th>Category</th>
-                        <th>Issue Date</th>
-                        <th>Due Date</th>
-                        <th>Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for loan in active_loans %}
-                        <tr>
-                            <td class="fw-bold">{{ loan.book.title }}</td>
-                            <td class="text-muted">{{ loan.book.author }}</td>
-                            <td><span class="badge bg-secondary-subtle text-dark border">{{ loan.book.category }}</span></td>
-                            <td class="small">{{ loan.issue_date.strftime('%d %b %Y') if loan.issue_date else '-' }}</td>
-                            <td class="small fw-semibold {% if loan.is_overdue %}text-danger{% endif %}">
-                                {{ loan.due_date.strftime('%d %b %Y') if loan.due_date else '-' }}
-                            </td>
-                            <td>
-                                {% if loan.is_overdue %}
-                                    <span class="badge bg-danger">{{ loan.overdue_days }}d Overdue</span>
-                                    <span class="text-danger small fw-semibold ms-1">(Fine: ₹{{ loan.calculate_potential_fine() }})</span>
-                                {% else %}
-                                    {% set days_left = (loan.due_date - today).days if loan.due_date else 0 %}
-                                    {% if days_left <= 3 %}
-                                        <span class="badge bg-warning text-dark">{{ days_left }} days left</span>
-                                    {% else %}
-                                        <span class="badge bg-success-subtle text-success border border-success-subtle">{{ days_left }} days left</span>
-                                    {% endif %}
-                                {% endif %}
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
-                                You do not have any books currently issued. <a href="{{ url_for('student.catalog') }}">Explore the library catalog</a> to request a book!
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
-
-    <!-- Recommended Books Preview -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0">Recently Added Titles</h5>
-        <a href="{{ url_for('student.catalog') }}" class="btn btn-outline-secondary btn-sm">Explore All &rarr;</a>
-    </div>
-
-    <div class="row g-3">
-        {% for book in recent_books %}
-            <div class="col-md-6 col-lg-3">
-                <div class="card h-100 border shadow-sm">
-                    <div class="card-body d-flex flex-column">
-                        <span class="badge bg-light text-dark border align-self-start mb-2">{{ book.category }}</span>
-                        <h6 class="fw-bold mb-1">{{ book.title }}</h6>
-                        <small class="text-muted mb-2">By {{ book.author }}</small>
-                        <p class="small text-muted flex-grow-1">
-                            {{ book.description[:80] }}{% if book.description|length > 80 %}...{% endif %}
-                        </p>
-                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
-                            {% if book.available_copies > 0 %}
-                                <span class="badge badge-in-stock">{{ book.available_copies }} In Stock</span>
+                        <div class="v-list-row-right d-flex align-items-center gap-2 flex-shrink-0">
+                            {% if loan.is_overdue %}
+                                <span class="badge badge-out-stock">{{ loan.overdue_days }}d Overdue</span>
                             {% else %}
-                                <span class="badge badge-out-stock">Out of Stock</span>
+                                {% set days_left = (loan.due_date - today).days if loan.due_date else 0 %}
+                                {% if days_left <= 3 %}
+                                    <span class="badge badge-low-stock">{{ days_left }}d left</span>
+                                {% else %}
+                                    <span class="badge badge-in-stock">{{ days_left }}d left</span>
+                                {% endif %}
+                                {% if loan.renewed_count < 1 %}
+                                    <form method="POST" action="{{ url_for('student.renew_loan', record_id=loan.id) }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;" title="Extend due date by 7 days">
+                                            +7d Renew
+                                        </button>
+                                    </form>
+                                {% endif %}
                             {% endif %}
-                            <a href="{{ url_for('student.catalog', keyword=book.title) }}" class="btn btn-sm btn-outline-primary">View</a>
                         </div>
                     </div>
-                </div>
+                {% else %}
+                    <div class="p-4 text-center text-muted small">
+                        No active loans. <a href="{{ url_for('student.catalog') }}" class="text-white text-decoration-underline">Browse the catalog</a> to request a volume.
+                    </div>
+                {% endfor %}
             </div>
-        {% endfor %}
+        </div>
+
+        <!-- Recent Books (List / Grid Switchable) -->
+        <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="v-section-title">Recently Indexed Volumes</h2>
+                <a href="{{ url_for('student.catalog') }}" class="btn-v-ghost py-1 px-2" style="font-size:0.76rem;">
+                    Full Catalog <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div id="overviewBookList" class="v-list-container">
+                {% for book in recent_books %}
+                    <div class="v-list-row v-book-item"
+                         data-category="{{ book.category }}"
+                         data-search="{{ book.title }} {{ book.author }} {{ book.isbn }} {{ book.category }}">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <div class="v-item-avatar">{{ book.category[:2]|upper }}</div>
+                            <div class="min-w-0">
+                                <a href="#"
+                                   class="fw-semibold text-white d-block text-truncate js-inspect-book"
+                                   data-title="{{ book.title }}"
+                                   data-author="{{ book.author }}"
+                                   data-isbn="{{ book.isbn }}"
+                                   data-category="{{ book.category }}"
+                                   data-shelf="{{ book.shelf_location }}"
+                                   data-available="{{ book.available_copies }}"
+                                   data-total="{{ book.total_copies }}"
+                                   data-description="{{ book.description }}">
+                                    {{ book.title }}
+                                </a>
+                                <div class="text-muted text-truncate" style="font-size:0.76rem;">
+                                    {{ book.author }} &bull; <span class="v-mono">{{ book.shelf_location }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="v-list-row-right d-flex align-items-center gap-2 flex-shrink-0">
+                            {% if book.available_copies > 0 %}
+                                <span class="badge badge-in-stock">{{ book.available_copies }} avail</span>
+                            {% else %}
+                                <span class="badge badge-out-stock">Out</span>
+                            {% endif %}
+
+                            <form method="POST" action="{{ url_for('student.toggle_bookmark', book_id=book.id) }}" class="d-inline">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn-v-ghost py-1 px-2" title="Save to reading list">
+                                    <i class="bi {% if book.id in bookmarked_ids %}bi-star-fill text-warning{% else %}bi-star{% endif %}"></i>
+                                </button>
+                            </form>
+
+                            <a href="{{ url_for('student.catalog', keyword=book.title) }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">
+                                Open
+                            </a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="overviewBookGrid" class="row g-3 d-none">
+                {% for book in recent_books %}
+                    <div class="col-md-6 v-book-item"
+                         data-category="{{ book.category }}"
+                         data-search="{{ book.title }} {{ book.author }} {{ book.isbn }} {{ book.category }}">
+                        <div class="v-card h-100 d-flex flex-column">
+                            <div class="v-card-body d-flex flex-column flex-grow-1">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <span class="v-pill">{{ book.category }}</span>
+                                    {% if book.available_copies > 0 %}
+                                        <span class="badge badge-in-stock">{{ book.available_copies }} avail</span>
+                                    {% else %}
+                                        <span class="badge badge-out-stock">Out</span>
+                                    {% endif %}
+                                </div>
+                                <h6 class="fw-semibold text-white mb-1">{{ book.title }}</h6>
+                                <div class="text-muted small mb-2">{{ book.author }}</div>
+                                <p class="text-muted small flex-grow-1 mb-3">
+                                    {{ book.description[:85] }}{% if book.description|length > 85 %}...{% endif %}
+                                </p>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--v-border)!important;">
+                                    <span class="v-mono text-muted" style="font-size:0.72rem;">{{ book.shelf_location }}</span>
+                                    <a href="{{ url_for('student.catalog', keyword=book.title) }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">View</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="overviewEmptyNotice" class="v-card p-4 text-center text-muted small mt-2 d-none">
+                No titles match your search filter.
+            </div>
+        </div>
     </div>
 </div>
 {% endblock %}

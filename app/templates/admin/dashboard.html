@@ -1,279 +1,321 @@
 {% extends "base.html" %}
 
-{% block title %}Admin Dashboard - Granthify{% endblock %}
+{% block title %}Admin Overview - Granthify{% endblock %}
+{% block topbar_context %}Overview{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <!-- Header with Quick Actions -->
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+<!-- Top Toolbar -->
+<div class="v-toolbar">
+    <div class="v-search-wrap">
+        <i class="bi bi-search v-search-icon"></i>
+        <input type="text" id="overviewLiveSearch" placeholder="Quick filter recent catalog titles..." autocomplete="off">
+        <span class="v-kbd d-none d-sm-inline">/</span>
+    </div>
+
+    <div class="v-view-toggle" role="group" aria-label="View toggle">
+        <button type="button" id="viewToggleGrid" class="v-view-btn" title="Grid view">
+            <i class="bi bi-grid"></i>
+        </button>
+        <button type="button" id="viewToggleList" class="v-view-btn active" title="List view">
+            <i class="bi bi-list-ul"></i>
+        </button>
+    </div>
+
+    <a href="{{ url_for('admin.add_book') }}" class="btn-v-primary" style="height:38px;">
+        <i class="bi bi-plus-lg"></i> Add Book
+    </a>
+</div>
+
+<!-- Two-Column Vercel Admin Overview -->
+<div class="row g-4">
+    <!-- Left Column: Usage Telemetry, Alerts, Collection Breakdown -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <!-- Usage / System Telemetry -->
         <div>
-            <h2 class="fw-bold mb-1">Administrative Operations</h2>
-            <p class="text-muted small mb-0">System Overview & Cybersecurity Intelligence Control Center</p>
-        </div>
-        <div class="d-flex gap-2 mt-3 mt-md-0">
-            <a href="{{ url_for('admin.add_book') }}" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-circle me-1"></i> Add New Book
-            </a>
-            <a href="{{ url_for('admin.issue_return') }}" class="btn btn-outline-dark btn-sm">
-                <i class="bi bi-arrow-left-right me-1"></i> Issue / Return Desk
-            </a>
-            <a href="{{ url_for('admin.fines') }}" class="btn btn-outline-warning btn-sm">
-                <i class="bi bi-arrow-clockwise me-1"></i> Sync Fines
-            </a>
-        </div>
-    </div>
-
-    <!-- KPI Statistics Grid -->
-    <div class="row g-3 mb-4">
-        <!-- Total Books -->
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number">{{ total_books }}</div>
-                        <div class="stat-label">Total Books ({{ total_titles }} Titles)</div>
-                    </div>
-                    <div class="icon-box bg-primary bg-opacity-10 text-primary">
-                        <i class="bi bi-book-fill"></i>
-                    </div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="v-section-title">System Usage</h2>
+                <span class="text-muted" style="font-size:0.75rem;">Live Metrics</span>
+            </div>
+            <div class="v-card">
+                <div class="v-card-header py-2">
+                    <span class="text-muted small"><i class="bi bi-hdd-stack me-1"></i> Library State</span>
+                    <a href="{{ url_for('admin.export_books') }}" class="btn-v-secondary py-1 px-2" style="font-size:0.73rem;">Export CSV</a>
                 </div>
-                <div class="mt-2 text-muted small">
-                    <span class="text-success fw-semibold">{{ available_copies }}</span> copies currently available
+                <div class="v-card-body py-2">
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-blue"></span> Total Stock
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ available_copies }} / {{ total_books }} copies</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-green"></span> Active Loans
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ issued_books_count }} issued</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-amber"></span> Pending Queue
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ pending_requests_count }} reqs &bull; {{ waitlist_count }} wait</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring {% if overdue_issues_count > 0 %}v-ring-red{% else %}v-ring-green{% endif %}"></span>
+                            Overdue Loans
+                        </span>
+                        <span class="v-mono {% if overdue_issues_count > 0 %}text-danger{% else %}text-white{% endif %} fw-medium">{{ overdue_issues_count }} overdue</span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-red"></span> Unpaid Fines
+                        </span>
+                        <span class="v-mono text-white fw-medium">₹{{ unpaid_fines_total }} <span class="text-muted">(₹{{ collected_fines_total }} paid)</span></span>
+                    </div>
+                    <div class="v-telemetry-row">
+                        <span class="d-flex align-items-center gap-2 text-muted">
+                            <span class="v-ring v-ring-blue"></span> Students
+                        </span>
+                        <span class="v-mono text-white fw-medium">{{ total_students }} active</span>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Issued Books -->
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number">{{ issued_books_count }}</div>
-                        <div class="stat-label">Currently Issued</div>
+        <!-- Alerts Box -->
+        <div>
+            <h2 class="v-section-title mb-2">Circulation Alerts</h2>
+            <div class="v-card">
+                <div class="v-card-body text-center py-4">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle mb-2" style="width:38px;height:38px;background:var(--v-elevated);border:1px solid var(--v-border-strong);">
+                        <i class="bi {% if pending_requests_count > 0 or overdue_issues_count > 0 %}bi-bell-fill text-warning{% else %}bi-check2-circle text-success{% endif %}"></i>
                     </div>
-                    <div class="icon-box bg-info bg-opacity-10 text-info">
-                        <i class="bi bi-journal-bookmark-fill"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">
-                    Active student loans
-                </div>
-            </div>
-        </div>
-
-        <!-- Overdue Books -->
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number {% if overdue_issues_count > 0 %}text-danger{% endif %}">{{ overdue_issues_count }}</div>
-                        <div class="stat-label">Overdue Books</div>
-                    </div>
-                    <div class="icon-box bg-danger bg-opacity-10 text-danger">
-                        <i class="bi bi-alarm-fill"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">
-                    Past loan due date
-                </div>
-            </div>
-        </div>
-
-        <!-- Pending Requests -->
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number text-warning">{{ pending_requests_count }}</div>
-                        <div class="stat-label">Pending Requests</div>
-                    </div>
-                    <div class="icon-box bg-warning bg-opacity-10 text-warning">
-                        <i class="bi bi-hourglass-split"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">
-                    <a href="{{ url_for('admin.issue_return') }}" class="text-decoration-none">Review and approve &rarr;</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Registered Students -->
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number">{{ total_students }}</div>
-                        <div class="stat-label">Registered Students</div>
-                    </div>
-                    <div class="icon-box bg-secondary bg-opacity-10 text-secondary">
-                        <i class="bi bi-mortarboard-fill"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">
-                    <a href="{{ url_for('admin.students') }}" class="text-decoration-none">Manage student accounts &rarr;</a>
-                </div>
-            </div>
-        </div>
-
-        <!-- Unpaid Fines -->
-        <div class="col-sm-6 col-xl-3">
-            <div class="stat-card">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number text-danger">₹{{ unpaid_fines_total }}</div>
-                        <div class="stat-label">Unpaid Fines</div>
-                    </div>
-                    <div class="icon-box bg-danger bg-opacity-10 text-danger">
-                        <i class="bi bi-cash-stack"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">
-                    Collected: <span class="text-success fw-semibold">₹{{ collected_fines_total }}</span>
-                </div>
-            </div>
-        </div>
-
-        <!-- Security Status -->
-        <div class="col-sm-12 col-xl-6">
-            <div class="stat-card bg-dark text-white border-0">
-                <div class="d-flex justify-content-between align-items-start">
-                    <div>
-                        <span class="badge bg-success mb-2"><i class="bi bi-shield-check me-1"></i>Active Defense Shield</span>
-                        <h5 class="fw-bold text-white mb-1">Cybersecurity Controls Active</h5>
-                        <p class="text-light text-opacity-75 small mb-0">
-                            Bcrypt Hashing (12 rounds) &bull; RBAC Decorators &bull; CSRF Validation &bull; SQL Parameterization &bull; Brute-Force Lockout (5 attempts / 15m)
+                    {% if pending_requests_count > 0 or overdue_issues_count > 0 %}
+                        <div class="fw-medium text-white small mb-1">
+                            {{ pending_requests_count }} Pending &bull; {{ overdue_issues_count }} Overdue
+                        </div>
+                        <p class="text-muted mb-3" style="font-size:0.78rem;">
+                            Review student reservation requests or process overdue loan returns at the desk.
                         </p>
-                    </div>
-                    <div class="text-info fs-1">
-                        <i class="bi bi-hdd-network-fill"></i>
-                    </div>
+                        <a href="{{ url_for('admin.issue_return') }}" class="btn-v-primary">Open Circulation Desk</a>
+                    {% else %}
+                        <div class="fw-medium text-white small mb-1">Circulation Healthy</div>
+                        <p class="text-muted mb-3" style="font-size:0.78rem;">
+                            No pending reservation approvals or overdue returns right now.
+                        </p>
+                        <a href="{{ url_for('admin.issue_return') }}" class="btn-v-secondary">Issue Book Directly</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Category Breakdown -->
+        <div>
+            <h2 class="v-section-title mb-2">Collection Breakdown</h2>
+            <div class="v-card">
+                <div class="v-card-body">
+                    {% for cat in category_stats %}
+                        <div class="mb-2 {% if loop.last %}mb-0{% endif %}">
+                            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.78rem;">
+                                <span class="text-muted">{{ cat.name }}</span>
+                                <span class="v-mono text-white">{{ cat.count }}</span>
+                            </div>
+                            <div class="v-progress">
+                                <div class="v-progress-bar" style="width: {{ cat.pct }}%;"></div>
+                            </div>
+                        </div>
+                    {% endfor %}
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Active Overdue Loans Alert Table -->
-    {% if overdue_records %}
-        <div class="card border-danger shadow-sm mb-4">
-            <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 fs-6 fw-bold"><i class="bi bi-exclamation-triangle-fill me-2"></i>Action Required: Overdue Loans</h5>
-                <span class="badge bg-white text-danger">{{ overdue_records|length }} Overdue</span>
+    <!-- Right Column: Overdue Alert Table, Catalog Snapshot, Audit Logs & Auth Attempts -->
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        {% if overdue_records %}
+            <div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h2 class="v-section-title text-danger">Action Required: Overdue Loans</h2>
+                    <span class="badge badge-out-stock">{{ overdue_records|length }} Overdue</span>
+                </div>
+                <div class="v-card">
+                    <div class="table-responsive">
+                        <table class="table custom-table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Book</th>
+                                    <th>Student</th>
+                                    <th>Overdue</th>
+                                    <th>Fine</th>
+                                    <th class="text-end">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for record in overdue_records %}
+                                    <tr>
+                                        <td class="fw-medium text-white">{{ record.book.title }}</td>
+                                        <td>
+                                            <div>{{ record.student.full_name }}</div>
+                                            <div class="v-mono text-muted" style="font-size:0.72rem;">{{ record.student.roll_number }}</div>
+                                        </td>
+                                        <td><span class="badge badge-out-stock">{{ record.overdue_days }}d</span></td>
+                                        <td class="v-mono text-danger fw-medium">₹{{ record.calculate_potential_fine() }}</td>
+                                        <td class="text-end">
+                                            <form method="POST" action="{{ url_for('admin.process_return', record_id=record.id) }}" class="d-inline">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Return</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </div>
-            <div class="table-responsive">
-                <table class="table custom-table table-hover mb-0">
-                    <thead>
-                        <tr>
-                            <th>Book Title</th>
-                            <th>Student</th>
-                            <th>Roll Number</th>
-                            <th>Due Date</th>
-                            <th>Days Overdue</th>
-                            <th>Estimated Fine</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {% for record in overdue_records %}
-                            <tr>
-                                <td class="fw-semibold">{{ record.book.title }}</td>
-                                <td>{{ record.student.full_name }}</td>
-                                <td><span class="badge bg-light text-dark border">{{ record.student.roll_number }}</span></td>
-                                <td class="text-danger fw-semibold">{{ record.due_date.strftime('%d %b %Y') }}</td>
-                                <td><span class="badge bg-danger">{{ record.overdue_days }} days</span></td>
-                                <td class="fw-bold text-danger">₹{{ record.calculate_potential_fine() }}</td>
-                                <td>
-                                    <form method="POST" action="{{ url_for('admin.process_return', record_id=record.id) }}" class="d-inline">
-                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        <button type="submit" class="btn btn-sm btn-outline-success">
-                                            <i class="bi bi-box-arrow-in-down me-1"></i> Process Return
-                                        </button>
-                                    </form>
-                                </td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
+        {% endif %}
+
+        <!-- Catalog Snapshot (List / Grid Switchable) -->
+        <div>
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="v-section-title">Catalog Inventory ({{ total_titles }} Titles)</h2>
+                <a href="{{ url_for('admin.books') }}" class="btn-v-ghost py-1 px-2" style="font-size:0.76rem;">
+                    Manage Books <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div id="overviewBookList" class="v-list-container">
+                {% for book in recent_books %}
+                    <div class="v-list-row v-book-item"
+                         data-category="{{ book.category }}"
+                         data-search="{{ book.title }} {{ book.author }} {{ book.isbn }} {{ book.category }}">
+                        <div class="d-flex align-items-center gap-3 min-w-0">
+                            <div class="v-item-avatar">{{ book.category[:2]|upper }}</div>
+                            <div class="min-w-0">
+                                <a href="{{ url_for('admin.edit_book', book_id=book.id) }}" class="fw-semibold text-white d-block text-truncate">
+                                    {{ book.title }}
+                                </a>
+                                <div class="text-muted text-truncate" style="font-size:0.76rem;">
+                                    {{ book.author }} &bull; <span class="v-mono">{{ book.shelf_location }}</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="v-list-row-right d-flex align-items-center gap-2 flex-shrink-0">
+                            <span class="v-mono text-muted d-none d-md-inline" style="font-size:0.74rem;">{{ book.isbn }}</span>
+                            {% if book.available_copies > 0 %}
+                                <span class="badge badge-in-stock">{{ book.available_copies }}/{{ book.total_copies }}</span>
+                            {% else %}
+                                <span class="badge badge-out-stock">0/{{ book.total_copies }}</span>
+                            {% endif %}
+                            <a href="{{ url_for('admin.edit_book', book_id=book.id) }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Edit</a>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="overviewBookGrid" class="row g-3 d-none">
+                {% for book in recent_books %}
+                    <div class="col-md-6 v-book-item"
+                         data-category="{{ book.category }}"
+                         data-search="{{ book.title }} {{ book.author }} {{ book.isbn }} {{ book.category }}">
+                        <div class="v-card h-100">
+                            <div class="v-card-body">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <span class="v-pill">{{ book.category }}</span>
+                                    <span class="v-mono small text-white">{{ book.available_copies }}/{{ book.total_copies }}</span>
+                                </div>
+                                <h6 class="fw-semibold text-white mb-1 text-truncate">{{ book.title }}</h6>
+                                <div class="text-muted small mb-2 text-truncate">{{ book.author }}</div>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top" style="border-color:var(--v-border)!important;">
+                                    <span class="v-mono text-muted" style="font-size:0.72rem;">{{ book.isbn }}</span>
+                                    <a href="{{ url_for('admin.edit_book', book_id=book.id) }}" class="btn-v-secondary py-1 px-2" style="font-size:0.73rem;">Edit</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <div id="overviewEmptyNotice" class="v-card p-4 text-center text-muted small mt-2 d-none">
+                No inventory items match your filter.
             </div>
         </div>
-    {% endif %}
 
-    <!-- Audit Logs & Login Attempts Grid -->
-    <div class="row g-4">
-        <!-- Security Audit Logs -->
-        <div class="col-lg-7">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-                    <h5 class="mb-0 fs-6 fw-bold text-dark"><i class="bi bi-shield-lock me-2 text-primary"></i>Recent Security Activity Logs</h5>
-                    <a href="{{ url_for('admin.activity_logs') }}" class="btn btn-outline-primary btn-sm">All Logs</a>
-                </div>
-                <div class="table-responsive">
-                    <table class="table custom-table table-hover mb-0">
-                        <thead>
-                            <tr>
-                                <th>Timestamp</th>
-                                <th>Action</th>
-                                <th>User</th>
-                                <th>IP Address</th>
-                                <th>Details</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for log in recent_logs %}
+        <!-- Security Audit Logs & Auth Attempts -->
+        <div class="row g-3">
+            <div class="col-xl-7">
+                <div class="v-card h-100">
+                    <div class="v-card-header">
+                        <h2 class="v-section-title">Recent Security Audit Logs</h2>
+                        <a href="{{ url_for('admin.activity_logs') }}" class="btn-v-ghost py-1 px-2" style="font-size:0.74rem;">All Logs</a>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table custom-table table-hover">
+                            <thead>
                                 <tr>
-                                    <td class="small text-muted">{{ log.timestamp.strftime('%H:%M:%S (%d %b)') }}</td>
-                                    <td>
-                                        <span class="badge {% if 'FAIL' in log.action or 'LOCK' in log.action or 'DELETE' in log.action %}bg-danger{% elif 'SUCCESS' in log.action or 'APPROVED' in log.action %}bg-success{% else %}bg-primary{% endif %}">
-                                            {{ log.action }}
-                                        </span>
-                                    </td>
-                                    <td class="small fw-semibold">{{ log.username or 'System' }}</td>
-                                    <td class="small font-monospace">{{ log.ip_address }}</td>
-                                    <td class="small text-truncate" style="max-width: 200px;">{{ log.details }}</td>
+                                    <th>Action</th>
+                                    <th>User</th>
+                                    <th>IP</th>
+                                    <th>Time</th>
                                 </tr>
-                            {% else %}
-                                <tr><td colspan="5" class="text-center py-3 text-muted">No security activity logged yet.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {% for log in recent_logs %}
+                                    <tr>
+                                        <td>
+                                            <span class="v-mono" style="font-size:0.73rem;color:{% if 'FAIL' in log.action or 'LOCK' in log.action or 'DELETE' in log.action %}#fca5a5{% elif 'SUCCESS' in log.action or 'APPROVED' in log.action %}#6ee7b7{% else %}#93c5fd{% endif %};">
+                                                {{ log.action }}
+                                            </span>
+                                        </td>
+                                        <td class="small">{{ log.username or 'System' }}</td>
+                                        <td class="v-mono small text-muted">{{ log.ip_address }}</td>
+                                        <td class="v-mono small text-muted">{{ log.timestamp.strftime('%H:%M') }}</td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="4" class="text-center py-3 text-muted">No logs yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
-        </div>
 
-        <!-- Login Attempts -->
-        <div class="col-lg-5">
-            <div class="card shadow-sm border-0 h-100">
-                <div class="card-header bg-white py-3">
-                    <h5 class="mb-0 fs-6 fw-bold text-dark"><i class="bi bi-fingerprint me-2 text-info"></i>Authentication Attempts</h5>
-                </div>
-                <div class="table-responsive">
-                    <table class="table custom-table table-hover mb-0">
-                        <thead>
-                            <tr>
-                                <th>Timestamp</th>
-                                <th>Username</th>
-                                <th>IP</th>
-                                <th>Outcome</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for att in recent_logins %}
+            <div class="col-xl-5">
+                <div class="v-card h-100">
+                    <div class="v-card-header">
+                        <h2 class="v-section-title">Auth Attempts</h2>
+                        <span class="v-pill">Live</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table custom-table table-hover">
+                            <thead>
                                 <tr>
-                                    <td class="small text-muted">{{ att.timestamp.strftime('%H:%M:%S') }}</td>
-                                    <td class="small fw-semibold">{{ att.username }}</td>
-                                    <td class="small font-monospace">{{ att.ip_address }}</td>
-                                    <td>
-                                        {% if att.success %}
-                                            <span class="badge bg-success"><i class="bi bi-check-lg me-1"></i>Success</span>
-                                        {% else %}
-                                            <span class="badge bg-danger"><i class="bi bi-x-lg me-1"></i>Failed</span>
-                                        {% endif %}
-                                    </td>
+                                    <th>User</th>
+                                    <th>IP</th>
+                                    <th>Status</th>
                                 </tr>
-                            {% else %}
-                                <tr><td colspan="4" class="text-center py-3 text-muted">No authentication attempts recorded yet.</td></tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
+                            </thead>
+                            <tbody>
+                                {% for att in recent_logins %}
+                                    <tr>
+                                        <td class="small fw-medium">{{ att.username }}</td>
+                                        <td class="v-mono small text-muted">{{ att.ip_address }}</td>
+                                        <td>
+                                            {% if att.success %}
+                                                <span class="badge badge-in-stock">OK</span>
+                                            {% else %}
+                                                <span class="badge badge-out-stock">Fail</span>
+                                            {% endif %}
+                                        </td>
+                                    </tr>
+                                {% else %}
+                                    <tr><td colspan="3" class="text-center py-3 text-muted">No attempts yet.</td></tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>

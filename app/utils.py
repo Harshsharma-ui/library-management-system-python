@@ -132,3 +132,35 @@ def sync_overdue_fines():
     if updates_count > 0:
         db.session.commit()
     return updates_count
+
+
+def csv_safe(value):
+    """
+    Neutralize CSV/Spreadsheet formula injection (CWE-1236) by prefixing
+    values that start with =, +, -, @, tab, or carriage return.
+    """
+    if value is None:
+        return ''
+    text = str(value)
+    if text and text[0] in ('=', '+', '-', '@', '\t', '\r'):
+        return "'" + text
+    return text
+
+
+def ensure_schema_columns():
+    """
+    Idempotently add new columns to existing SQLite tables so deployments
+    with pre-existing DB files upgrade cleanly without manual migrations.
+    """
+    try:
+        from sqlalchemy import text
+        result = db.session.execute(text("PRAGMA table_info(issue_records)")).fetchall()
+        columns = {row[1] for row in result}
+        if columns and 'renewed_count' not in columns:
+            db.session.execute(
+                text("ALTER TABLE issue_records ADD COLUMN renewed_count INTEGER NOT NULL DEFAULT 0")
+            )
+            db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        print(f"[SCHEMA NOTE] Column check skipped: {e}")

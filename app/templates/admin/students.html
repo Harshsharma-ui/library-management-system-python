@@ -1,109 +1,93 @@
 {% extends "base.html" %}
 
-{% block title %}Manage Student Accounts - Granthify Admin{% endblock %}
+{% block title %}Student Accounts - Granthify Admin{% endblock %}
+{% block topbar_context %}Students{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">Student Account Administration</h2>
-            <p class="text-muted small mb-0">Monitor student memberships, active borrowings, account locks, and access controls.</p>
-        </div>
-        <div class="w-25">
-            <input type="text" id="liveTableSearch" class="form-control form-control-sm" placeholder="Search student name, roll, email...">
-        </div>
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Student Accounts</h1>
+        <p class="v-page-subtitle">Manage memberships, active borrowings, security lockouts, and access state.</p>
     </div>
+    <div class="v-search-wrap" style="max-width: 280px;">
+        <i class="bi bi-search v-search-icon"></i>
+        <input type="text" id="liveTableSearch" placeholder="Search name, roll, email...">
+    </div>
+</div>
 
-    <div class="card shadow-sm border-0">
-        <div class="table-responsive">
-            <table class="table custom-table table-hover mb-0" id="filterableTable">
-                <thead>
+<div class="v-card">
+    <div class="table-responsive">
+        <table class="table custom-table table-hover" id="filterableTable">
+            <thead>
+                <tr>
+                    <th>Roll No.</th>
+                    <th>Student</th>
+                    <th>Email</th>
+                    <th>Loans</th>
+                    <th>Fines</th>
+                    <th>Account</th>
+                    <th>Security Lock</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in students %}
+                    {% set s = item.user %}
                     <tr>
-                        <th>Roll No.</th>
-                        <th>Student Name & Username</th>
-                        <th>Contact Information</th>
-                        <th>Active Loans</th>
-                        <th>Unpaid Fines</th>
-                        <th>Account Status</th>
-                        <th>Security Lock</th>
-                        <th class="text-end">Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for item in students %}
-                        {% set s = item.user %}
-                        <tr>
-                            <td><span class="badge bg-light text-dark border font-monospace">{{ s.roll_number }}</span></td>
-                            <td>
-                                <div class="fw-bold text-dark">{{ s.full_name }}</div>
-                                <div class="text-muted small">@{{ s.username }}</div>
-                            </td>
-                            <td>
-                                <div class="small"><i class="bi bi-envelope me-1"></i>{{ s.email }}</div>
-                                {% if s.phone %}
-                                    <div class="small text-muted"><i class="bi bi-telephone me-1"></i>{{ s.phone }}</div>
-                                {% endif %}
-                            </td>
-                            <td>
-                                <span class="badge {% if item.active_loans > 0 %}bg-primary{% else %}bg-secondary bg-opacity-25 text-dark{% endif %}">
-                                    {{ item.active_loans }} books
-                                </span>
-                            </td>
-                            <td>
-                                {% if item.unpaid_fines > 0 %}
-                                    <span class="text-danger fw-bold">₹{{ item.unpaid_fines }}</span>
-                                {% else %}
-                                    <span class="text-success small"><i class="bi bi-check-circle me-1"></i>Clear</span>
-                                {% endif %}
-                            </td>
-                            <td>
-                                {% if s.is_active %}
-                                    <span class="badge bg-success-subtle text-success border border-success-subtle">Active</span>
-                                {% else %}
-                                    <span class="badge bg-danger-subtle text-danger border border-danger-subtle">Deactivated</span>
-                                {% endif %}
-                            </td>
-                            <td>
+                        <td><span class="v-pill v-mono">{{ s.roll_number }}</span></td>
+                        <td>
+                            <div class="fw-semibold text-white">{{ s.full_name }}</div>
+                            <div class="text-muted small v-mono">@{{ s.username }}</div>
+                        </td>
+                        <td class="small text-muted">{{ s.email }}</td>
+                        <td><span class="v-pill text-white">{{ item.active_loans }} books</span></td>
+                        <td>
+                            {% if item.unpaid_fines > 0 %}
+                                <span class="text-danger fw-medium v-mono">₹{{ item.unpaid_fines }}</span>
+                            {% else %}
+                                <span class="text-success small">Clear</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.is_active %}
+                                <span class="badge badge-in-stock">Active</span>
+                            {% else %}
+                                <span class="badge badge-out-stock">Deactivated</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if item.is_locked %}
+                                <span class="badge badge-out-stock"><i class="bi bi-lock-fill me-1"></i>Locked</span>
+                            {% else %}
+                                <span class="v-pill">Unlocked</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <div class="d-inline-flex gap-1">
                                 {% if item.is_locked %}
-                                    <span class="badge bg-danger animate-pulse"><i class="bi bi-lock-fill me-1"></i>Locked Out</span>
-                                {% else %}
-                                    <span class="badge bg-light text-muted border"><i class="bi bi-unlock me-1"></i>Unlocked</span>
-                                {% endif %}
-                            </td>
-                            <td class="text-end">
-                                <div class="d-inline-flex gap-1">
-                                    {% if item.is_locked %}
-                                        <form method="POST" action="{{ url_for('admin.unlock_student', student_id=s.id) }}" class="d-inline">
-                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                            <button type="submit" class="btn btn-sm btn-warning" title="Unlock locked account">
-                                                <i class="bi bi-unlock-fill me-1"></i> Unlock
-                                            </button>
-                                        </form>
-                                    {% endif %}
-
-                                    <form method="POST" action="{{ url_for('admin.toggle_student_status', student_id=s.id) }}" class="d-inline">
+                                    <form method="POST" action="{{ url_for('admin.unlock_student', student_id=s.id) }}" class="d-inline">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                        {% if s.is_active %}
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Deactivate access">
-                                                <i class="bi bi-slash-circle me-1"></i> Deactivate
-                                            </button>
-                                        {% else %}
-                                            <button type="submit" class="btn btn-sm btn-outline-success" title="Activate access">
-                                                <i class="bi bi-check-circle me-1"></i> Activate
-                                            </button>
-                                        {% endif %}
+                                        <button type="submit" class="btn-v-primary py-1 px-2" style="font-size:0.74rem;">Unlock</button>
                                     </form>
-                                </div>
-                            </td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="8" class="text-center py-4 text-muted">No student accounts registered yet.</td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                                {% endif %}
+                                <form method="POST" action="{{ url_for('admin.toggle_student_status', student_id=s.id) }}" class="d-inline">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    {% if s.is_active %}
+                                        <button type="submit" class="btn-v-danger py-1 px-2" style="font-size:0.74rem;">Deactivate</button>
+                                    {% else %}
+                                        <button type="submit" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Activate</button>
+                                    {% endif %}
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">No student accounts registered yet.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}

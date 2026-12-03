@@ -1,106 +1,91 @@
 {% extends "base.html" %}
 
-{% block title %}My Fine Records - Granthify{% endblock %}
+{% block title %}Pending Fines - Granthify{% endblock %}
+{% block topbar_context %}Fines{% endblock %}
 
 {% block content %}
-<div class="container-fluid">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold mb-1">My Overdue Penalty & Fine Statements</h2>
-            <p class="text-muted small mb-0">Overview of penalties assessed for late book returns.</p>
-        </div>
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Overdue Fine Statements</h1>
+        <p class="v-page-subtitle">Transparent breakdown of late-return penalties and settled receipts.</p>
     </div>
+</div>
 
-    <!-- Summary Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-6">
-            <div class="stat-card border-danger">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number text-danger">₹{{ total_unpaid }}</div>
-                        <div class="stat-label">Total Outstanding Unpaid Fines</div>
-                    </div>
-                    <div class="icon-box bg-danger bg-opacity-10 text-danger">
-                        <i class="bi bi-wallet2"></i>
-                    </div>
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-number {% if total_unpaid > 0 %}text-danger{% else %}text-white{% endif %}">₹{{ total_unpaid }}</div>
+                    <div class="stat-label">Outstanding Unpaid Fines</div>
                 </div>
-                <div class="mt-2 text-muted small">
-                    {% if total_unpaid > 0 %}
-                        <span class="text-danger fw-semibold">Please clear dues at the library counter.</span>
-                    {% else %}
-                        <span class="text-success fw-semibold"><i class="bi bi-check-circle me-1"></i>No outstanding dues!</span>
-                    {% endif %}
-                </div>
+                <span class="v-ring {% if total_unpaid > 0 %}v-ring-red{% else %}v-ring-green{% endif %}"></span>
             </div>
-        </div>
-
-        <div class="col-md-6">
-            <div class="stat-card border-success">
-                <div class="d-flex justify-content-between align-items-center">
-                    <div>
-                        <div class="stat-number text-success">₹{{ total_paid }}</div>
-                        <div class="stat-label">Total Past Settled Penalties</div>
-                    </div>
-                    <div class="icon-box bg-success bg-opacity-10 text-success">
-                        <i class="bi bi-receipt"></i>
-                    </div>
-                </div>
-                <div class="mt-2 text-muted small">Cleared dues history</div>
+            <div class="mt-2 small text-muted">
+                {% if total_unpaid > 0 %}
+                    Please settle unpaid dues at the circulation desk.
+                {% else %}
+                    Zero outstanding dues.
+                {% endif %}
             </div>
         </div>
     </div>
-
-    <!-- Fine List Table -->
-    <div class="card shadow-sm border-0">
-        <div class="card-header bg-white py-3">
-            <h5 class="mb-0 fs-6 fw-bold text-dark"><i class="bi bi-receipt me-2 text-primary"></i>Fine Assessment Records</h5>
+    <div class="col-md-6">
+        <div class="stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="stat-number text-success">₹{{ total_paid }}</div>
+                    <div class="stat-label">Total Settled Penalties</div>
+                </div>
+                <span class="v-ring v-ring-green"></span>
+            </div>
+            <div class="mt-2 small text-muted">Cleared dues history</div>
         </div>
-        <div class="table-responsive">
-            <table class="table custom-table table-hover mb-0">
-                <thead>
+    </div>
+</div>
+
+<div class="v-card">
+    <div class="v-card-header">
+        <h2 class="v-section-title">Fine Assessment Records</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table custom-table table-hover">
+            <thead>
+                <tr>
+                    <th>Fine ID</th>
+                    <th>Book Title</th>
+                    <th>Due Date</th>
+                    <th>Amount</th>
+                    <th>Status</th>
+                    <th>Assessed</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for fine in fine_records %}
                     <tr>
-                        <th>Fine ID</th>
-                        <th>Book Title</th>
-                        <th>Due Date</th>
-                        <th>Fine Amount</th>
-                        <th>Payment Status</th>
-                        <th>Assessment Date</th>
+                        <td><span class="v-mono small text-muted">#FN-{{ fine.id }}</span></td>
+                        <td>
+                            <div class="fw-semibold text-white">{{ fine.issue_record.book.title }}</div>
+                            <div class="text-muted small v-mono">{{ fine.issue_record.book.isbn }}</div>
+                        </td>
+                        <td class="small text-muted">{{ fine.issue_record.due_date.strftime('%d %b %Y') if fine.issue_record.due_date else '-' }}</td>
+                        <td class="fw-semibold {% if fine.status == 'unpaid' %}text-danger{% else %}text-success{% endif %}">₹{{ fine.amount }}</td>
+                        <td>
+                            {% if fine.status == 'unpaid' %}
+                                <span class="badge badge-out-stock">Unpaid</span>
+                            {% else %}
+                                <span class="badge badge-in-stock">Paid</span>
+                            {% endif %}
+                        </td>
+                        <td class="small text-muted">{{ fine.created_at.strftime('%d %b %Y') }}</td>
                     </tr>
-                </thead>
-                <tbody>
-                    {% for fine in fine_records %}
-                        <tr>
-                            <td><span class="font-monospace small">#FN-{{ fine.id }}</span></td>
-                            <td>
-                                <div class="fw-bold">{{ fine.issue_record.book.title }}</div>
-                                <div class="text-muted small">ISBN: {{ fine.issue_record.book.isbn }}</div>
-                            </td>
-                            <td class="small">{{ fine.issue_record.due_date.strftime('%d %b %Y') if fine.issue_record.due_date else '-' }}</td>
-                            <td class="fw-bold fs-6 {% if fine.status == 'unpaid' %}text-danger{% else %}text-success{% endif %}">
-                                ₹{{ fine.amount }}
-                            </td>
-                            <td>
-                                {% if fine.status == 'unpaid' %}
-                                    <span class="badge bg-danger"><i class="bi bi-exclamation-circle me-1"></i>Unpaid</span>
-                                {% else %}
-                                    <span class="badge bg-success"><i class="bi bi-check-circle me-1"></i>Paid</span>
-                                    {% if fine.paid_date %}
-                                        <div class="small text-muted">{{ fine.paid_date.strftime('%d %b %Y') }}</div>
-                                    {% endif %}
-                                {% endif %}
-                            </td>
-                            <td class="small text-muted">{{ fine.created_at.strftime('%d %b %Y') }}</td>
-                        </tr>
-                    {% else %}
-                        <tr>
-                            <td colspan="6" class="text-center py-4 text-muted">
-                                You do not have any overdue fine records. Great job returning books on time!
-                            </td>
-                        </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+                {% else %}
+                    <tr>
+                        <td colspan="6" class="text-center py-4 text-muted">No overdue fine records.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
     </div>
 </div>
 {% endblock %}

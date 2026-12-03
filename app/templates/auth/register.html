@@ -1,17 +1,19 @@
 {% extends "base.html" %}
 
 {% block title %}Student Registration - Granthify{% endblock %}
+{% block topbar_context %}Register{% endblock %}
 
 {% block content %}
-<div class="auth-container" style="max-width: 600px;">
-    <div class="card form-card shadow-sm border-0">
-        <div class="card-body p-4 p-md-5">
-            <div class="text-center mb-4">
-                <div class="d-inline-flex p-3 rounded-circle bg-success bg-opacity-10 text-success mb-2">
-                    <i class="bi bi-person-badge-fill fs-2"></i>
+<div class="auth-container" style="max-width: 560px;">
+    <div class="v-card">
+        <div class="v-card-body p-4">
+            <div class="mb-4">
+                <div class="d-inline-flex align-items-center gap-2 mb-2">
+                    <span class="v-pill">Student Onboarding</span>
+                    <span class="v-pill">Bcrypt 12x</span>
                 </div>
-                <h3 class="fw-bold">Student Registration</h3>
-                <p class="text-muted small">Create your library member account with college credentials</p>
+                <h1 class="v-page-title">Student Registration</h1>
+                <p class="v-page-subtitle">Create your verified library member account.</p>
             </div>
 
             <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
@@ -19,7 +21,7 @@
 
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label for="username" class="form-label fw-semibold">Username *</label>
+                        <label for="username" class="form-label">Username *</label>
                         {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="e.g. alex_mercer", id="username") }}
                         {% for error in form.username.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>
@@ -27,7 +29,7 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="roll_number" class="form-label fw-semibold">Roll Number *</label>
+                        <label for="roll_number" class="form-label">Roll Number *</label>
                         {{ form.roll_number(class="form-control" + (" is-invalid" if form.roll_number.errors else ""), placeholder="e.g. 23CS042", id="roll_number") }}
                         {% for error in form.roll_number.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>
@@ -35,15 +37,15 @@
                     </div>
 
                     <div class="col-12">
-                        <label for="full_name" class="form-label fw-semibold">Full Name *</label>
-                        {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="Enter your full legal name", id="full_name") }}
+                        <label for="full_name" class="form-label">Full Name *</label>
+                        {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="Enter your full name", id="full_name") }}
                         {% for error in form.full_name.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
 
                     <div class="col-md-7">
-                        <label for="email" class="form-label fw-semibold">College Email Address *</label>
+                        <label for="email" class="form-label">College Email Address *</label>
                         {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="student@college.edu", id="email") }}
                         {% for error in form.email.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>
@@ -51,7 +53,7 @@
                     </div>
 
                     <div class="col-md-5">
-                        <label for="phone" class="form-label fw-semibold">Contact Phone</label>
+                        <label for="phone" class="form-label">Contact Phone</label>
                         {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="", id="phone") }}
                         {% for error in form.phone.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>
@@ -59,10 +61,10 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="regPassword" class="form-label fw-semibold">Password *</label>
+                        <label for="regPassword" class="form-label">Password *</label>
                         <div class="input-group">
-                            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="At least 8 chars", id="regPassword") }}
-                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="regPassword">
+                            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="At least 8 chars", id="regPassword", **{"data-pwd-strength": "regStrengthMeter"}) }}
+                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="regPassword" aria-label="Toggle password">
                                 <i class="bi bi-eye"></i>
                             </button>
                         </div>
@@ -72,10 +74,10 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="confirmPassword" class="form-label fw-semibold">Confirm Password *</label>
+                        <label for="confirmPassword" class="form-label">Confirm Password *</label>
                         <div class="input-group">
                             {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Repeat password", id="confirmPassword") }}
-                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="confirmPassword">
+                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="confirmPassword" aria-label="Toggle confirm password">
                                 <i class="bi bi-eye"></i>
                             </button>
                         </div>
@@ -83,23 +85,26 @@
                             <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
-                </div>
 
-                <div class="alert alert-light border small mt-3">
-                    <i class="bi bi-shield-check text-success me-1"></i>
-                    <strong>Password Policy:</strong> Minimum 8 characters, with at least one uppercase letter, one lowercase letter, and one numeric digit.
+                    <div class="col-12">
+                        <div id="regStrengthMeter" class="p-2 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.72rem;">
+                                <span class="text-muted">Entropy Check</span>
+                                <span class="text-muted">Min 8 chars, upper, lower &amp; digit</span>
+                            </div>
+                            <div class="v-progress"><div class="v-progress-bar" style="width:0%;"></div></div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="d-grid mt-4">
-                    {{ form.submit(class="btn btn-success btn-lg fw-semibold shadow-sm") }}
+                    {{ form.submit(class="btn-v-primary py-2 w-100") }}
                 </div>
             </form>
 
-            <hr class="my-4">
-
-            <div class="text-center small">
-                <span class="text-muted">Already have an account?</span>
-                <a href="{{ url_for('auth.login') }}" class="fw-semibold text-decoration-none">Sign in here</a>
+            <div class="text-center small mt-4 pt-3 border-top" style="border-color:var(--v-border)!important;">
+                <span class="text-muted">Already registered?</span>
+                <a href="{{ url_for('auth.login') }}" class="text-white fw-medium ms-1">Sign in here &rarr;</a>
             </div>
         </div>
     </div>

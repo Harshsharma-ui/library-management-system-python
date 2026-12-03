@@ -4,15 +4,17 @@ Administrative controls: book inventory, student management, direct issues & app
 returns, fine enforcement, and security audit log analysis.
 """
 
+import csv
+import io
 from datetime import date, timedelta, datetime, timezone
-from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app
+from flask import Blueprint, render_template, redirect, url_for, flash, request, current_app, Response
 from flask_login import login_required, current_user
 from sqlalchemy import func
 from app import db
-from app.models import User, Book, IssueRecord, Fine, ActivityLog, LoginAttempt
+from app.models import User, Book, IssueRecord, Fine, ActivityLog, LoginAttempt, Waitlist
 from app.forms import BookForm, DirectIssueForm
 from app.decorators import admin_required
-from app.utils import log_activity, sync_overdue_fines, sanitize_input
+from app.utils import log_activity, sync_overdue_fines, sanitize_input, csv_safe
 
 admin_bp = Blueprint('admin', __name__)
 
@@ -66,6 +68,17 @@ def dashboard():
     recent_logs = ActivityLog.query.order_by(ActivityLog.timestamp.desc()).limit(7).all()
     recent_logins = LoginAttempt.query.order_by(LoginAttempt.timestamp.desc()).limit(6).all()
 
+    # Waitlist & category telemetry
+    waitlist_count = Waitlist.query.filter_by(status='waiting').count()
+    category_rows = db.session.query(
+        Book.category, func.count(Book.id)
+    ).group_by(Book.category).order_by(func.count(Book.id).desc()).all()
+    category_stats = [
+        {'name': cat, 'count': cnt, 'pct': round((cnt / total_titles) * 100) if total_titles else 0}
+        for cat, cnt in category_rows
+    ]
+    recent_books = Book.query.order_by(Book.id.desc()).limit(8).all()
+
     return render_template(
         'admin/dashboard.html',
         total_books=total_books,
@@ -80,6 +93,9 @@ def dashboard():
         overdue_records=overdue_records,
         recent_logs=recent_logs,
         recent_logins=recent_logins,
+        waitlist_count=waitlist_count,
+        category_stats=category_stats,
+        recent_books=recent_books,
         today=today
     )
 
@@ -456,6 +472,11 @@ def process_return(record_id):
     book = record.book
     book.available_copies += 1
 
+    # Notify waitlisted students if any were waiting for this title
+    waiting_entries = Waitlist.query.filter_by(book_id=book.id, status='waiting').all()
+    for w in waiting_entries:
+        w.status = 'notified'
+
     # Overdue fine calculation
     daily_rate = current_app.config.get('DAILY_FINE_RATE', 5.0)
     fine_msg = ""
@@ -498,7 +519,7 @@ def fines():
     sync_overdue_fines()
 
     status_filter = request.args.get('status', '').strip()
-    query = Fine.query.join(User).join(IssueRecord)
+    query = Fine.query.join(Fine.user).join(Fine.issue_record)
 
     if status_filter in ['unpaid', 'paid']:
         query = query.filter(Fine.status == status_filter)
@@ -567,4 +588,86 @@ def activity_logs():
         actions=actions,
         selected_action=action_filter,
         user_search=user_search
+    )
+
+
+# ---------------------------------------------------------
+# CSV Data Exports (Formula Injection Hardened)
+# ---------------------------------------------------------
+
+@admin_bp.route('/export/books')
+def export_books():
+    """Export the full book catalog inventory as a sanitized CSV download."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['ID', 'Title', 'Author', 'ISBN', 'Category', 'Shelf Location', 'Total Copies', 'Available Copies'])
+
+    for b in Book.query.order_by(Book.id.asc()).all():
+        writer.writerow([
+            b.id,
+            csv_safe(b.title),
+            csv_safe(b.author),
+            csv_safe(b.isbn),
+            csv_safe(b.category),
+            csv_safe(b.shelf_location),
+            b.total_copies,
+            b.available_copies
+        ])
+
+    log_activity(action='EXPORT_BOOKS_CSV', details='Admin exported library book inventory CSV.')
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=granthify_books_catalog.csv'}
+    )
+
+
+@admin_bp.route('/export/logs')
+def export_logs():
+    """Export security activity audit logs as a sanitized CSV download."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Log ID', 'Timestamp (UTC)', 'Action', 'Username', 'IP Address', 'Details'])
+
+    for log in ActivityLog.query.order_by(ActivityLog.timestamp.desc()).limit(500).all():
+        writer.writerow([
+            log.id,
+            log.timestamp.strftime('%Y-%m-%d %H:%M:%S'),
+            csv_safe(log.action),
+            csv_safe(log.username or 'System'),
+            csv_safe(log.ip_address),
+            csv_safe(log.details)
+        ])
+
+    log_activity(action='EXPORT_AUDIT_CSV', details='Admin exported security audit logs CSV.')
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=granthify_security_logs.csv'}
+    )
+
+
+@admin_bp.route('/export/fines')
+def export_fines():
+    """Export fine records as a sanitized CSV download."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Fine ID', 'Student Name', 'Roll No', 'Book Title', 'Amount', 'Status', 'Created At'])
+
+    for f in Fine.query.order_by(Fine.created_at.desc()).all():
+        writer.writerow([
+            f.id,
+            csv_safe(f.user.full_name),
+            csv_safe(f.user.roll_number),
+            csv_safe(f.issue_record.book.title),
+            f.amount,
+            csv_safe(f.status),
+            f.created_at.strftime('%Y-%m-%d %H:%M:%S')
+        ])
+
+    log_activity(action='EXPORT_FINES_CSV', details='Admin exported overdue fines CSV report.')
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': 'attachment; filename=granthify_fines_report.csv'}
     )

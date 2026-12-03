@@ -1,33 +1,24 @@
 {% extends "base.html" %}
 
 {% block title %}403 Forbidden - Granthify{% endblock %}
+{% block topbar_context %}403 Forbidden{% endblock %}
 
 {% block content %}
-<div class="container py-5 text-center">
-    <div class="row justify-content-center">
-        <div class="col-md-7">
-            <div class="card shadow-sm border-danger p-4">
-                <div class="card-body">
-                    <div class="text-danger mb-3">
-                        <i class="bi bi-shield-slash-fill" style="font-size: 4rem;"></i>
-                    </div>
-                    <h1 class="display-5 fw-bold text-dark">403 - Access Forbidden</h1>
-                    <p class="lead text-muted mt-3">
-                        Role-Based Access Control (RBAC) has blocked access to this resource. You do not possess the required security credentials to view this page.
-                    </p>
-                    <div class="alert alert-secondary text-start mt-3">
-                        <small>
-                            <i class="bi bi-info-circle me-1"></i>
-                            <strong>Security Notice:</strong> All unauthorized traversal attempts and privilege escalations are recorded in our activity audit logs with client IP address and timestamp.
-                        </small>
-                    </div>
-                    <div class="mt-4">
-                        <a href="{{ url_for('main.index') }}" class="btn btn-primary px-4 py-2">
-                            <i class="bi bi-arrow-left me-1"></i> Return to Safety
-                        </a>
-                    </div>
-                </div>
+<div class="auth-container" style="max-width: 540px;">
+    <div class="v-card">
+        <div class="v-card-body p-4 p-md-5 text-center">
+            <span class="v-pill text-danger mb-3"><span class="v-status-dot" style="background:var(--v-red);"></span> RBAC Enforcement</span>
+            <h1 class="v-page-title fs-2 mb-2">403 &mdash; Access Forbidden</h1>
+            <p class="text-muted small mb-4">
+                Role-Based Access Control blocked access to this endpoint. You do not hold the required authorization level.
+            </p>
+            <div class="alert alert-secondary text-start small mb-4">
+                <i class="bi bi-shield-exclamation me-1"></i>
+                Unauthorized route traversal is logged with timestamp and IP address.
             </div>
+            <a href="{{ url_for('main.index') }}" class="btn-v-primary">
+                <i class="bi bi-arrow-left"></i> Return to Overview
+            </a>
         </div>
     </div>
 </div>

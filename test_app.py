@@ -7,7 +7,7 @@ fine calculation, and SQL injection resilience.
 import pytest
 from datetime import date, timedelta
 from app import create_app, db
-from app.models import User, Book, IssueRecord, Fine, ActivityLog, LoginAttempt
+from app.models import User, Book, IssueRecord, Fine, ActivityLog, LoginAttempt, Bookmark, Waitlist
 
 
 @pytest.fixture
@@ -136,7 +136,7 @@ def test_admin_can_access_admin_dashboard(client, seed_test_users):
     client.post('/auth/login', data={'username': 'test_admin', 'password': 'AdminPass123!'})
     res = client.get('/admin/dashboard')
     assert res.status_code == 200
-    assert b'Administrative Operations' in res.data
+    assert b'System Usage' in res.data
 
 
 # -------------------------------------------------------------
@@ -304,4 +304,141 @@ def test_vercel_routing_and_subpages(test_app):
     status, body = invoke('__vercel_path=catalog')
     assert status == '200 OK'
     assert 'Book Catalog' in body
+
+
+# -------------------------------------------------------------
+# 7. Enhanced Features: Search API, Security Center, Renewals,
+#    Bookmarks, Waitlist, Demo Sandbox & CSV Exports
+# -------------------------------------------------------------
+
+def test_security_center_and_api_search(client, seed_test_users):
+    """Verify Security Center route and JSON Command Palette search API."""
+    book = Book(
+        title='Zero Trust Networks',
+        author='Evan Gilman',
+        isbn='978-1491962190',
+        category='Cyber Security',
+        total_copies=2,
+        available_copies=2,
+        shelf_location='SEC-Z1'
+    )
+    db.session.add(book)
+    db.session.commit()
+
+    sec_res = client.get('/security')
+    assert sec_res.status_code == 200
+    assert b'10-Layer Application Defense Matrix' in sec_res.data
+
+    api_res = client.get('/api/search?q=Zero')
+    assert api_res.status_code == 200
+    data = api_res.get_json()
+    assert len(data['books']) == 1
+    assert data['books'][0]['title'] == 'Zero Trust Networks'
+
+
+def test_student_bookmarks_waitlist_and_renewal(client, seed_test_users):
+    """Verify bookmarks, out-of-stock waitlist, request cancel, and +7 day renewal."""
+    admin, student = seed_test_users
+
+    b_avail = Book(
+        title='Clean Architecture',
+        author='Robert C. Martin',
+        isbn='978-0134494166',
+        category='Software Engineering',
+        total_copies=2,
+        available_copies=2
+    )
+    b_out = Book(
+        title='Out Of Stock Book',
+        author='Author X',
+        isbn='978-0000000001',
+        category='General',
+        total_copies=1,
+        available_copies=0
+    )
+    db.session.add_all([b_avail, b_out])
+    db.session.commit()
+
+    client.post('/auth/login', data={'username': 'test_student', 'password': 'StudentPass123!'}, follow_redirects=True)
+
+    # Bookmark toggle
+    bm_res = client.post(f'/student/bookmark/{b_avail.id}', follow_redirects=True)
+    assert bm_res.status_code == 200
+    assert Bookmark.query.filter_by(user_id=student.id, book_id=b_avail.id).count() == 1
+
+    # Waitlist join on out-of-stock book
+    wl_res = client.post(f'/student/waitlist/{b_out.id}', follow_redirects=True)
+    assert wl_res.status_code == 200
+    assert Waitlist.query.filter_by(user_id=student.id, book_id=b_out.id).count() == 1
+
+    # Request and cancel
+    client.post(f'/student/request-book/{b_avail.id}', follow_redirects=True)
+    req = IssueRecord.query.filter_by(user_id=student.id, book_id=b_avail.id, status='pending').first()
+    assert req is not None
+    client.post(f'/student/cancel-request/{req.id}', follow_redirects=True)
+    assert db.session.get(IssueRecord, req.id) is None
+
+    # Active loan renewal (+7 days, max 1)
+    original_due = date.today() + timedelta(days=5)
+    active_loan = IssueRecord(
+        user_id=student.id,
+        book_id=b_avail.id,
+        issue_date=date.today() - timedelta(days=9),
+        due_date=original_due,
+        status='issued'
+    )
+    db.session.add(active_loan)
+    db.session.commit()
+
+    renew_res = client.post(f'/student/renew/{active_loan.id}', follow_redirects=True)
+    assert renew_res.status_code == 200
+    db.session.refresh(active_loan)
+    assert active_loan.due_date == original_due + timedelta(days=7)
+    assert active_loan.renewed_count == 1
+
+    # Second renewal blocked
+    client.post(f'/student/renew/{active_loan.id}', follow_redirects=True)
+    db.session.refresh(active_loan)
+    assert active_loan.renewed_count == 1
+
+
+def test_admin_csv_exports(client, seed_test_users):
+    """Verify CSV exports work for Admin and neutralize formula injection."""
+    b_danger = Book(
+        title='=CMD() Evil Title',
+        author='Tester',
+        isbn='978-1111111111',
+        category='General',
+        total_copies=1,
+        available_copies=1
+    )
+    db.session.add(b_danger)
+    db.session.commit()
+
+    client.post('/auth/login', data={'username': 'test_admin', 'password': 'AdminPass123!'}, follow_redirects=True)
+    res_books = client.get('/admin/export/books')
+    assert res_books.status_code == 200
+    assert res_books.mimetype == 'text/csv'
+    assert b"'=CMD() Evil Title" in res_books.data
+
+    res_logs = client.get('/admin/export/logs')
+    assert res_logs.status_code == 200
+    res_fines = client.get('/admin/export/fines')
+    assert res_fines.status_code == 200
+    res_fines_page = client.get('/admin/fines')
+    assert res_fines_page.status_code == 200
+
+
+def test_demo_login_workflow(client, test_app):
+    """Verify 1-click sandbox demo login logs into pre-seeded accounts cleanly."""
+    res_student = client.post('/auth/demo-login/student', follow_redirects=True)
+    assert res_student.status_code == 200
+    assert b'Account Usage' in res_student.data
+
+    client.get('/auth/logout', follow_redirects=True)
+
+    res_admin = client.post('/auth/demo-login/admin', follow_redirects=True)
+    assert res_admin.status_code == 200
+    assert b'System Usage' in res_admin.data
+
 

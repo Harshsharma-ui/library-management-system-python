@@ -38,6 +38,8 @@ class User(UserMixin, db.Model):
                                     foreign_keys='IssueRecord.user_id', cascade='all, delete-orphan')
     fines = db.relationship('Fine', backref='user', lazy='dynamic', cascade='all, delete-orphan')
     activity_logs = db.relationship('ActivityLog', backref='user', lazy='dynamic')
+    bookmarks = db.relationship('Bookmark', backref='user', lazy='dynamic', cascade='all, delete-orphan')
+    waitlists = db.relationship('Waitlist', backref='user', lazy='dynamic', cascade='all, delete-orphan')
 
     def set_password(self, password):
         """Hash password using bcrypt with automatic salt generation (work factor 12)."""
@@ -97,6 +99,8 @@ class Book(db.Model):
 
     # Relationships
     issue_records = db.relationship('IssueRecord', backref='book', lazy='dynamic', cascade='all, delete-orphan')
+    bookmarks = db.relationship('Bookmark', backref='book', lazy='dynamic', cascade='all, delete-orphan')
+    waitlists = db.relationship('Waitlist', backref='book', lazy='dynamic', cascade='all, delete-orphan')
 
     @property
     def is_available(self):
@@ -119,6 +123,7 @@ class IssueRecord(db.Model):
     return_date = db.Column(db.Date, nullable=True)
     # Statuses: 'pending' (requested), 'issued', 'returned', 'rejected'
     status = db.Column(db.String(20), default='pending', nullable=False, index=True)
+    renewed_count = db.Column(db.Integer, default=0, nullable=False)
     issued_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     notes = db.Column(db.String(255), nullable=True)
     created_at = db.Column(db.DateTime, default=get_utc_now, nullable=False)
@@ -197,3 +202,32 @@ class LoginAttempt(db.Model):
 
     def __repr__(self):
         return f"<LoginAttempt user='{self.username}' success={self.success} ip='{self.ip_address}'>"
+
+
+class Bookmark(db.Model):
+    """Student personal reading list / saved book bookmarks."""
+    __tablename__ = 'bookmarks'
+    __table_args__ = (db.UniqueConstraint('user_id', 'book_id', name='uq_user_book_bookmark'),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    book_id = db.Column(db.Integer, db.ForeignKey('books.id'), nullable=False, index=True)
+    created_at = db.Column(db.DateTime, default=get_utc_now, nullable=False)
+
+    def __repr__(self):
+        return f"<Bookmark user_id={self.user_id} book_id={self.book_id}>"
+
+
+class Waitlist(db.Model):
+    """Queue for students requesting notification/priority when out-of-stock books return."""
+    __tablename__ = 'waitlists'
+    __table_args__ = (db.UniqueConstraint('user_id', 'book_id', name='uq_user_book_waitlist'),)
+
+    id = db.Column(db.Integer, primary_key=True)
+    user_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False, index=True)
+    book_id = db.Column(db.Integer, db.ForeignKey('books.id'), nullable=False, index=True)
+    status = db.Column(db.String(20), default='waiting', nullable=False)  # 'waiting', 'notified'
+    created_at = db.Column(db.DateTime, default=get_utc_now, nullable=False)
+
+    def __repr__(self):
+        return f"<Waitlist user_id={self.user_id} book_id={self.book_id} status='{self.status}'>"

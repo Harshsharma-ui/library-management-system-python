@@ -1,27 +1,20 @@
 {% extends "base.html" %}
 
 {% block title %}404 Not Found - Granthify{% endblock %}
+{% block topbar_context %}404 Not Found{% endblock %}
 
 {% block content %}
-<div class="container py-5 text-center">
-    <div class="row justify-content-center">
-        <div class="col-md-7">
-            <div class="card shadow-sm border-warning p-4">
-                <div class="card-body">
-                    <div class="text-warning mb-3">
-                        <i class="bi bi-question-circle-fill" style="font-size: 4rem;"></i>
-                    </div>
-                    <h1 class="display-5 fw-bold text-dark">404 - Resource Not Found</h1>
-                    <p class="lead text-muted mt-3">
-                        The requested URL or record could not be found on the server.
-                    </p>
-                    <div class="mt-4">
-                        <a href="{{ url_for('main.index') }}" class="btn btn-outline-primary px-4 py-2">
-                            <i class="bi bi-house-door me-1"></i> Return Home
-                        </a>
-                    </div>
-                </div>
-            </div>
+<div class="auth-container" style="max-width: 540px;">
+    <div class="v-card">
+        <div class="v-card-body p-4 p-md-5 text-center">
+            <span class="v-pill mb-3">404</span>
+            <h1 class="v-page-title fs-2 mb-2">Resource Not Found</h1>
+            <p class="text-muted small mb-4">
+                The requested URL or library record could not be located on this server.
+            </p>
+            <a href="{{ url_for('main.index') }}" class="btn-v-primary">
+                <i class="bi bi-house-door"></i> Return to Overview
+            </a>
         </div>
     </div>
 </div>

@@ -217,3 +217,44 @@ def change_password():
             flash('Incorrect current password. Please try again.', 'danger')
 
     return render_template('auth/change_password.html', form=form)
+
+
+@auth_bp.route('/demo-login/<string:role>', methods=['POST'])
+def demo_login(role):
+    """
+    One-click sandbox demo sign-in for evaluating Admin or Student workspaces.
+    Only permits pre-designated demo accounts and resets session ID against fixation.
+    """
+    if role not in ('student', 'admin'):
+        flash('Invalid demo role requested.', 'danger')
+        return redirect(url_for('main.index'))
+
+    target_username = 'admin' if role == 'admin' else 'cyber_student'
+    user = User.query.filter_by(username=target_username).first()
+
+    if not user:
+        try:
+            from seed import seed_database
+            seed_database(current_app._get_current_object())
+            user = User.query.filter_by(username=target_username).first()
+        except Exception as e:
+            print(f"[DEMO SEED ERROR] {e}")
+
+    if not user or not user.is_active:
+        flash('Demo account is currently unavailable.', 'warning')
+        return redirect(url_for('auth.login'))
+
+    session.clear()
+    login_user(user, remember=False)
+    record_login_attempt(user.username, success=True)
+    log_activity(
+        action='DEMO_LOGIN_SUCCESS',
+        details=f'Launched interactive sandbox demo as {user.role} (@{user.username}).',
+        user_id=user.id,
+        username=user.username
+    )
+    flash(f'Entered live {user.role.capitalize()} Sandbox Demo as {user.full_name}.', 'success')
+
+    if user.role == 'admin':
+        return redirect(url_for('admin.dashboard'))
+    return redirect(url_for('student.dashboard'))
