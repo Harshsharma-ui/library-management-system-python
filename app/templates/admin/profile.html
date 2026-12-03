@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Profile - Granthify{% endblock %}
+{% block topbar_context %}Admin Profile{% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Administrator Profile</h1>
+        <p class="v-page-subtitle">Manage your personal administrator credentials, contact metadata, and session history.</p>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('admin.manage_admins') }}" class="btn-v-primary">
+            <i class="bi bi-person-plus"></i> Manage Admin Team
+        </a>
+        <a href="{{ url_for('auth.change_password') }}" class="btn-v-secondary">
+            <i class="bi bi-key"></i> Change Password
+        </a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Account Summary & Stats -->
+    <div class="col-lg-4 d-flex flex-column gap-3">
+        <div class="v-card">
+            <div class="v-card-body">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="d-inline-flex align-items-center justify-content-center rounded-circle border fw-bold fs-5 text-white" style="width:52px;height:52px;background:var(--v-elevated);">
+                        {{ current_user.full_name[:1]|upper }}
+                    </div>
+                    <div class="min-w-0">
+                        <div class="fw-bold text-white text-truncate">{{ current_user.full_name }}</div>
+                        <div class="v-mono small text-muted">@{{ current_user.username }}</div>
+                    </div>
+                </div>
+
+                <div class="v-telemetry-row">
+                    <span class="text-muted">Role Privilege</span>
+                    <span class="v-role-pill is-admin">Administrator</span>
+                </div>
+                <div class="v-telemetry-row">
+                    <span class="text-muted">Account Status</span>
+                    <span class="badge badge-in-stock">Active</span>
+                </div>
+                <div class="v-telemetry-row">
+                    <span class="text-muted">Loans Issued</span>
+                    <span class="v-mono text-white fw-semibold">{{ issued_by_me }}</span>
+                </div>
+                <div class="v-telemetry-row">
+                    <span class="text-muted">Member Since</span>
+                    <span class="v-mono text-muted small">{{ current_user.created_at.strftime('%d %b %Y') }}</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="v-card">
+            <div class="v-card-header py-2">
+                <h2 class="v-section-title">Multi-Admin Expansion</h2>
+            </div>
+            <div class="v-card-body">
+                <p class="text-muted small mb-3">
+                    Need to onboard another librarian or department head? Provision separate administrator logins with isolated audit trails.
+                </p>
+                <a href="{{ url_for('admin.manage_admins') }}" class="btn-v-secondary w-100">
+                    <i class="bi bi-people"></i> Open Admin Team Manager
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Edit Profile Form & Personal Audit Trail -->
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Profile Details</h2>
+                <span class="v-pill v-mono">{{ current_user.member_code }}</span>
+            </div>
+            <div class="v-card-body p-4">
+                <form method="POST" action="{{ url_for('admin.profile') }}" novalidate>
+                    {{ form.csrf_token }}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label">Username (Immutable)</label>
+                            <input type="text" class="form-control v-mono" value="{{ current_user.username }}" disabled>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Contact Phone</label>
+                            {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="", id="phone") }}
+                            {% for error in form.phone.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="full_name" class="form-label">Full Name *</label>
+                            {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), id="full_name") }}
+                            {% for error in form.full_name.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email Address *</label>
+                            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), id="email") }}
+                            {% for error in form.email.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end mt-4 pt-3 border-top" style="border-color:var(--v-border)!important;">
+                        {{ form.submit(class="btn-v-primary px-4") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">My Recent Administrative Actions</h2>
+                <a href="{{ url_for('admin.activity_logs', user=current_user.username) }}" class="btn-v-ghost py-1 px-2" style="font-size:0.75rem;">
+                    Full Trail <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Time (UTC)</th>
+                            <th>Action</th>
+                            <th>IP</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in my_logs %}
+                            <tr>
+                                <td class="v-mono small text-muted">{{ log.timestamp.strftime('%d %b %H:%M') }}</td>
+                                <td><span class="v-pill v-mono text-white">{{ log.action }}</span></td>
+                                <td class="v-mono small text-muted">{{ log.ip_address }}</td>
+                                <td class="small text-muted">{{ log.details }}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="4" class="text-center py-3 text-muted">No recent actions recorded.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

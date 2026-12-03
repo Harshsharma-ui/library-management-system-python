@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Team - Granthify Admin{% endblock %}
+{% block topbar_context %}Admin Team{% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Administrator Accounts</h1>
+        <p class="v-page-subtitle">Provision new department administrators, monitor activity, and manage access state.</p>
+    </div>
+    <a href="{{ url_for('admin.profile') }}" class="btn-v-secondary">
+        <i class="bi bi-person-badge"></i> My Profile
+    </a>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Provision New Admin Account -->
+    <div class="col-lg-5">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Add New Administrator</h2>
+                <span class="v-pill">Bcrypt 12x</span>
+            </div>
+            <div class="v-card-body p-4">
+                <form method="POST" action="{{ url_for('admin.manage_admins') }}" novalidate>
+                    {{ form.csrf_token }}
+
+                    <div class="mb-3">
+                        <label for="username" class="form-label">Admin Username *</label>
+                        {{ form.username(class="form-control v-mono" + (" is-invalid" if form.username.errors else ""), placeholder="e.g. cs_librarian", id="username") }}
+                        {% for error in form.username.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label">Full Name *</label>
+                        {{ form.full_name(class="form-control" + (" is-invalid" if form.full_name.errors else ""), placeholder="Department Librarian Name", id="full_name") }}
+                        {% for error in form.full_name.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-7">
+                            <label for="email" class="form-label">Email Address *</label>
+                            {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="librarian@college.edu", id="email") }}
+                            {% for error in form.email.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        <div class="col-md-5">
+                            <label for="phone" class="form-label">Contact Phone</label>
+                            {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="", id="phone") }}
+                            {% for error in form.phone.errors %}
+                                <div class="text-danger small mt-1">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="admPwd" class="form-label">Initial Password *</label>
+                        <div class="input-group">
+                            {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Min 8 chars, A-Z, a-z, 0-9", id="admPwd", **{"data-pwd-strength": "admStrengthMeter"}) }}
+                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="admPwd" aria-label="Toggle password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% for error in form.password.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="admConfirmPwd" class="form-label">Confirm Password *</label>
+                        <div class="input-group">
+                            {{ form.confirm_password(class="form-control" + (" is-invalid" if form.confirm_password.errors else ""), placeholder="Repeat password", id="admConfirmPwd") }}
+                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="admConfirmPwd" aria-label="Toggle confirm password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% for error in form.confirm_password.errors %}
+                            <div class="text-danger small mt-1">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div id="admStrengthMeter" class="mb-3 p-2 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                        <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.72rem;">
+                            <span class="text-muted">Entropy Check</span>
+                            <span class="text-muted">Min 8 chars, upper, lower &amp; digit</span>
+                        </div>
+                        <div class="v-progress"><div class="v-progress-bar" style="width:0%;"></div></div>
+                    </div>
+
+                    <div class="d-grid">
+                        {{ form.submit(class="btn-v-primary py-2 w-100") }}
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Existing Admin Accounts Directory -->
+    <div class="col-lg-7">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Active Library Administrators ({{ admins|length }})</h2>
+                <span class="v-pill">RBAC Protected</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Administrator</th>
+                            <th>Contact</th>
+                            <th>Issued</th>
+                            <th>Status</th>
+                            <th class="text-end">Controls</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in admins %}
+                            {% set adm = item.user %}
+                            <tr>
+                                <td>
+                                    <div class="d-flex align-items-center gap-2">
+                                        <span class="fw-semibold text-white">{{ adm.full_name }}</span>
+                                        {% if adm.id == current_user.id %}
+                                            <span class="v-pill text-white">You</span>
+                                        {% endif %}
+                                    </div>
+                                    <div class="v-mono small text-muted">@{{ adm.username }}</div>
+                                </td>
+                                <td class="small text-muted">
+                                    <div>{{ adm.email }}</div>
+                                    {% if adm.phone %}
+                                        <div class="v-mono" style="font-size:0.73rem;">{{ adm.phone }}</div>
+                                    {% endif %}
+                                </td>
+                                <td><span class="v-pill text-white">{{ item.issued_count }} loans</span></td>
+                                <td>
+                                    {% if item.is_locked %}
+                                        <span class="badge badge-out-stock">Locked</span>
+                                    {% elif adm.is_active %}
+                                        <span class="badge badge-in-stock">Active</span>
+                                    {% else %}
+                                        <span class="badge badge-out-stock">Disabled</span>
+                                    {% endif %}
+                                </td>
+                                <td class="text-end">
+                                    <div class="d-inline-flex gap-1">
+                                        {% if item.is_locked %}
+                                            <form method="POST" action="{{ url_for('admin.unlock_admin', admin_id=adm.id) }}" class="d-inline">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                <button type="submit" class="btn-v-primary py-1 px-2" style="font-size:0.74rem;">Unlock</button>
+                                            </form>
+                                        {% endif %}
+                                        {% if adm.id != current_user.id %}
+                                            <form method="POST" action="{{ url_for('admin.toggle_admin_status', admin_id=adm.id) }}" class="d-inline">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                {% if adm.is_active %}
+                                                    <button type="submit" class="btn-v-danger py-1 px-2" style="font-size:0.74rem;">Deactivate</button>
+                                                {% else %}
+                                                    <button type="submit" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Activate</button>
+                                                {% endif %}
+                                            </form>
+                                        {% else %}
+                                            <a href="{{ url_for('admin.profile') }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Edit</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

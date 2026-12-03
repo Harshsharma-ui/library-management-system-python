@@ -499,4 +499,57 @@ def test_book_preview_api_with_toc_and_excerpt(client, test_app):
     assert payload['openlibrary_url'].endswith('9780136681557')
 
 
+def test_admin_profile_and_multi_admin_creation(client, seed_test_users):
+    """Verify admin can update their own profile, provision new admin accounts, and enforce RBAC."""
+    admin, student = seed_test_users
+
+    # Student must be blocked (403)
+    client.post('/auth/login', data={'username': 'test_student', 'password': 'StudentPass123!'})
+    assert client.get('/admin/profile').status_code == 403
+    assert client.get('/admin/admins').status_code == 403
+    client.get('/auth/logout')
+
+    # Admin logs in
+    client.post('/auth/login', data={'username': 'test_admin', 'password': 'AdminPass123!'})
+
+    # Update own profile
+    prof_res = client.post('/admin/profile', data={
+        'full_name': 'Chief Librarian',
+        'email': 'chief@test.com',
+        'phone': '+1 5550101010'
+    }, follow_redirects=True)
+    assert prof_res.status_code == 200
+    db.session.refresh(admin)
+    assert admin.full_name == 'Chief Librarian'
+    assert admin.email == 'chief@test.com'
+
+    # Create a second administrator account
+    create_res = client.post('/admin/admins', data={
+        'username': 'cs_librarian',
+        'full_name': 'CS Department Librarian',
+        'email': 'cs_lib@test.com',
+        'phone': '+1 5550202020',
+        'password': 'DeptAdminPass123!',
+        'confirm_password': 'DeptAdminPass123!'
+    }, follow_redirects=True)
+    assert create_res.status_code == 200
+    new_admin = User.query.filter_by(username='cs_librarian').first()
+    assert new_admin is not None
+    assert new_admin.role == 'admin'
+    assert new_admin.is_active is True
+
+    # Self-deactivation guard
+    self_toggle = client.post(f'/admin/admins/{admin.id}/toggle-status', follow_redirects=True)
+    assert self_toggle.status_code == 200
+    db.session.refresh(admin)
+    assert admin.is_active is True
+
+    # New admin can log in and access admin dashboard
+    client.get('/auth/logout')
+    login_new = client.post('/auth/login', data={'username': 'cs_librarian', 'password': 'DeptAdminPass123!'}, follow_redirects=True)
+    assert login_new.status_code == 200
+    assert b'System Usage' in login_new.data
+
+
+
 

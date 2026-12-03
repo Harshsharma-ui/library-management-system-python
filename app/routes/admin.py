@@ -12,7 +12,7 @@ from flask_login import login_required, current_user
 from sqlalchemy import func
 from app import db
 from app.models import User, Book, IssueRecord, Fine, ActivityLog, LoginAttempt, Waitlist
-from app.forms import BookForm, DirectIssueForm
+from app.forms import BookForm, DirectIssueForm, AdminProfileForm, CreateAdminForm
 from app.decorators import admin_required
 from app.utils import log_activity, sync_overdue_fines, sanitize_input, csv_safe
 
@@ -303,6 +303,120 @@ def unlock_student(student_id):
     )
     flash(f"Student account {student.username} has been unlocked successfully.", 'success')
     return redirect(url_for('admin.students'))
+
+
+# ---------------------------------------------------------
+# Admin Profile & Multi-Admin Team Management
+# ---------------------------------------------------------
+
+@admin_bp.route('/profile', methods=['GET', 'POST'])
+def profile():
+    """View and update the authenticated administrator's own profile."""
+    form = AdminProfileForm(obj=current_user)
+    if form.validate_on_submit():
+        new_email = form.email.data.strip().lower()
+        conflict = User.query.filter(User.email == new_email, User.id != current_user.id).first()
+        if conflict:
+            flash('That email address is already linked to another account.', 'danger')
+        else:
+            current_user.full_name = sanitize_input(form.full_name.data.strip())
+            current_user.email = new_email
+            current_user.phone = form.phone.data.strip() if form.phone.data else None
+            db.session.commit()
+
+            log_activity(
+                action='ADMIN_PROFILE_UPDATED',
+                details=f"Admin @{current_user.username} updated profile information."
+            )
+            flash('Administrator profile updated successfully!', 'success')
+            return redirect(url_for('admin.profile'))
+
+    issued_by_me = IssueRecord.query.filter_by(issued_by_id=current_user.id).count()
+    my_logs = ActivityLog.query.filter_by(user_id=current_user.id).order_by(ActivityLog.timestamp.desc()).limit(10).all()
+
+    return render_template(
+        'admin/profile.html',
+        form=form,
+        issued_by_me=issued_by_me,
+        my_logs=my_logs
+    )
+
+
+@admin_bp.route('/admins', methods=['GET', 'POST'])
+def manage_admins():
+    """List all administrator accounts and provision new department admins."""
+    form = CreateAdminForm()
+    if form.validate_on_submit():
+        new_admin = User(
+            username=sanitize_input(form.username.data.strip()),
+            email=form.email.data.strip().lower(),
+            full_name=sanitize_input(form.full_name.data.strip()),
+            phone=form.phone.data.strip() if form.phone.data else None,
+            role='admin',
+            is_active=True
+        )
+        new_admin.set_password(form.password.data)
+        db.session.add(new_admin)
+        db.session.commit()
+
+        log_activity(
+            action='ADMIN_ACCOUNT_CREATED',
+            details=f"Admin @{current_user.username} created new administrator account @{new_admin.username} ({new_admin.email})."
+        )
+        flash(f'New administrator account "@{new_admin.username}" created successfully!', 'success')
+        return redirect(url_for('admin.manage_admins'))
+
+    admin_list = User.query.filter_by(role='admin').order_by(User.created_at.asc()).all()
+    admin_data = []
+    for adm in admin_list:
+        admin_data.append({
+            'user': adm,
+            'issued_count': IssueRecord.query.filter_by(issued_by_id=adm.id).count(),
+            'is_locked': adm.is_locked()
+        })
+
+    return render_template('admin/admins.html', form=form, admins=admin_data)
+
+
+@admin_bp.route('/admins/<int:admin_id>/toggle-status', methods=['POST'])
+def toggle_admin_status(admin_id):
+    """Activate or deactivate another administrator account safely."""
+    target_admin = db.session.get(User, admin_id)
+    if not target_admin or target_admin.role != 'admin':
+        flash('Administrator account not found.', 'danger')
+        return redirect(url_for('admin.manage_admins'))
+
+    if target_admin.id == current_user.id:
+        flash('You cannot deactivate your own active administrator session.', 'warning')
+        return redirect(url_for('admin.manage_admins'))
+
+    target_admin.is_active = not target_admin.is_active
+    db.session.commit()
+
+    status_str = 'activated' if target_admin.is_active else 'deactivated'
+    log_activity(
+        action='ADMIN_STATUS_TOGGLED',
+        details=f"Admin @{current_user.username} {status_str} admin account @{target_admin.username}."
+    )
+    flash(f'Administrator "@{target_admin.username}" has been {status_str}.', 'success')
+    return redirect(url_for('admin.manage_admins'))
+
+
+@admin_bp.route('/admins/<int:admin_id>/unlock', methods=['POST'])
+def unlock_admin(admin_id):
+    """Unlock an administrator account locked due to brute-force attempts."""
+    target_admin = db.session.get(User, admin_id)
+    if not target_admin or target_admin.role != 'admin':
+        flash('Administrator account not found.', 'danger')
+        return redirect(url_for('admin.manage_admins'))
+
+    target_admin.reset_failed_logins()
+    log_activity(
+        action='ADMIN_ACCOUNT_UNLOCKED',
+        details=f"Admin @{current_user.username} unlocked admin account @{target_admin.username}."
+    )
+    flash(f'Administrator "@{target_admin.username}" unlocked successfully.', 'success')
+    return redirect(url_for('admin.manage_admins'))
 
 
 # ---------------------------------------------------------

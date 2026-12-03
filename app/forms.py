@@ -156,3 +156,66 @@ class ChangePasswordForm(FlaskForm):
         EqualTo('new_password', message='Passwords must match.')
     ])
     submit = SubmitField('Update Password')
+
+
+class AdminProfileForm(FlaskForm):
+    """Form allowing an administrator to update their own profile metadata."""
+    full_name = StringField('Full Name', validators=[
+        DataRequired(message='Full name is required.'),
+        Length(min=2, max=100)
+    ])
+    email = StringField('Email Address', validators=[
+        DataRequired(message='Email address is required.'),
+        Email(message='Please provide a valid email address.'),
+        Length(max=120)
+    ])
+    phone = StringField('Contact Phone', validators=[
+        Optional(),
+        Length(min=10, max=15, message='Phone number should be between 10 and 15 digits.'),
+        Regexp(r'^\+?[0-9\- ]+$', message='Phone number must contain only numbers and optional + or -.')
+    ])
+    submit = SubmitField('Save Profile')
+
+
+class CreateAdminForm(FlaskForm):
+    """Form allowing an active administrator to provision additional admin accounts."""
+    username = StringField('Admin Username', validators=[
+        DataRequired(message='Username is required.'),
+        Length(min=3, max=50, message='Username must be between 3 and 50 characters.'),
+        Regexp(r'^[a-zA-Z0-9_.]+$', message='Username may only contain letters, numbers, dots, and underscores.')
+    ])
+    full_name = StringField('Full Name', validators=[
+        DataRequired(message='Full name is required.'),
+        Length(min=2, max=100)
+    ])
+    email = StringField('Email Address', validators=[
+        DataRequired(message='Email address is required.'),
+        Email(message='Please provide a valid email address.'),
+        Length(max=120)
+    ])
+    phone = StringField('Contact Phone', validators=[
+        Optional(),
+        Length(min=10, max=15, message='Phone number should be between 10 and 15 digits.'),
+        Regexp(r'^\+?[0-9\- ]+$', message='Phone number must contain only numbers and optional + or -.')
+    ])
+    password = PasswordField('Initial Password', validators=[
+        DataRequired(message='Password is required.'),
+        Length(min=8, message='Password must be at least 8 characters long.'),
+        Regexp(
+            r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)',
+            message='Password must include at least one uppercase letter, one lowercase letter, and one number.'
+        )
+    ])
+    confirm_password = PasswordField('Confirm Password', validators=[
+        DataRequired(message='Please confirm your password.'),
+        EqualTo('password', message='Passwords must match.')
+    ])
+    submit = SubmitField('Create Admin Account')
+
+    def validate_username(self, field):
+        if User.query.filter_by(username=field.data.strip()).first():
+            raise ValidationError('This username is already taken.')
+
+    def validate_email(self, field):
+        if User.query.filter_by(email=field.data.strip().lower()).first():
+            raise ValidationError('An account with this email address already exists.')

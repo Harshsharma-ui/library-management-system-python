@@ -59,7 +59,10 @@
                     <span class="v-nav-link-left"><i class="bi bi-arrow-left-right"></i> Circulation Desk</span>
                 </a>
                 <a class="v-nav-link {% if request.endpoint == 'admin.students' %}active{% endif %}" href="{{ url_for('admin.students') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-people"></i> Members</span>
+                    <span class="v-nav-link-left"><i class="bi bi-people"></i> Student Members</span>
+                </a>
+                <a class="v-nav-link {% if request.endpoint == 'admin.manage_admins' %}active{% endif %}" href="{{ url_for('admin.manage_admins') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-person-plus"></i> Admin Team</span>
                 </a>
                 <a class="v-nav-link {% if request.endpoint == 'admin.fines' %}active{% endif %}" href="{{ url_for('admin.fines') }}">
                     <span class="v-nav-link-left"><i class="bi bi-currency-rupee"></i> Fines</span>
@@ -72,8 +75,11 @@
                 </a>
             </nav>
 
-            <div class="v-nav-group-label">Reports &amp; Settings</div>
+            <div class="v-nav-group-label">Account &amp; Reports</div>
             <nav class="nav flex-column mb-3">
+                <a class="v-nav-link {% if request.endpoint == 'admin.profile' %}active{% endif %}" href="{{ url_for('admin.profile') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-person-badge"></i> Admin Profile</span>
+                </a>
                 <a class="v-nav-link" href="{{ url_for('admin.export_books') }}">
                     <span class="v-nav-link-left"><i class="bi bi-download"></i> Export Catalog CSV</span>
                 </a>
@@ -253,6 +259,8 @@
                         </li>
                         {% if current_user.role == 'admin' %}
                             <li><a class="dropdown-item mt-1" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid me-2"></i>Admin Overview</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.profile') }}"><i class="bi bi-person-badge me-2"></i>Admin Profile</a></li>
+                            <li><a class="dropdown-item" href="{{ url_for('admin.manage_admins') }}"><i class="bi bi-person-plus me-2"></i>Admin Team</a></li>
                             <li><a class="dropdown-item" href="{{ url_for('admin.activity_logs') }}"><i class="bi bi-terminal me-2"></i>Audit Logs</a></li>
                         {% else %}
                             <li><a class="dropdown-item mt-1" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid me-2"></i>Student Overview</a></li>
