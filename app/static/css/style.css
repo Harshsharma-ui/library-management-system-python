@@ -1,45 +1,138 @@
 /*
- * Granthify - Vercel-Inspired Minimalist Dark Design System
- * Pure monochrome contrast (#000 / #0A0A0A / #EDEDED), hairline borders,
- * surgical status indicators, and cross-platform responsive layout.
+ * Granthify - Minimalist Library Platform Design System
+ * Supports 3 curated color frames:
+ *   1. light        -> Off-White (#F7F6F0), Warm Yellow (#EAB308), Emerald Green (#15803D)
+ *   2. dark-mono    -> Black-Gray (#0B0B0D / #141417) with White (#FFFFFF) inserts
+ *   3. dark-emerald -> Black-White (#000000 / #FFFFFF) with Green (#22C55E) inserts
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap');
 
-:root {
-    --v-canvas: #000000;
-    --v-surface: #0a0a0a;
-    --v-elevated: #111111;
-    --v-hover: #161616;
-    --v-active: #1c1c1c;
-    --v-border: #1f1f1f;
-    --v-border-strong: #2e2e2e;
-    --v-border-focus: #52525b;
+:root,
+html[data-theme="dark-mono"] {
+    --v-canvas: #0b0b0d;
+    --v-surface: #141417;
+    --v-elevated: #1d1d22;
+    --v-hover: #24242a;
+    --v-active: #2c2c34;
+    --v-border: #26262c;
+    --v-border-strong: #3b3b45;
+    --v-border-focus: #a1a1aa;
 
-    --v-text: #ededed;
-    --v-text-muted: #888888;
-    --v-text-subtle: #666666;
+    --v-text: #f4f4f5;
+    --v-text-strong: #ffffff;
+    --v-text-muted: #a1a1aa;
+    --v-text-subtle: #71717a;
 
-    --v-white: #ffffff;
-    --v-black: #000000;
+    --v-accent: #ffffff;
+    --v-accent-hover: #e4e4e7;
+    --v-accent-text: #09090b;
+    --v-accent-soft: rgba(255, 255, 255, 0.1);
+    --v-accent-border: rgba(255, 255, 255, 0.25);
+    --v-highlight: #e4e4e7;
+    --v-highlight-soft: rgba(255, 255, 255, 0.08);
 
-    --v-blue: #3b82f6;
-    --v-blue-soft: rgba(59, 130, 246, 0.14);
     --v-green: #10b981;
     --v-green-soft: rgba(16, 185, 129, 0.14);
+    --v-green-text: #6ee7b7;
     --v-amber: #f59e0b;
     --v-amber-soft: rgba(245, 158, 11, 0.14);
+    --v-amber-text: #fcd34d;
     --v-red: #ef4444;
     --v-red-soft: rgba(239, 68, 68, 0.14);
-    --v-cyan: #06b6d4;
+    --v-red-text: #fca5a5;
+    --v-blue: #60a5fa;
 
-    --v-sidebar-w: 244px;
-    --v-topbar-h: 54px;
+    --v-topbar-bg: rgba(11, 11, 13, 0.9);
+    --v-dock-bg: rgba(20, 20, 23, 0.96);
+    --v-close-filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+html[data-theme="dark-emerald"] {
+    --v-canvas: #000000;
+    --v-surface: #090c0a;
+    --v-elevated: #101713;
+    --v-hover: #151f19;
+    --v-active: rgba(34, 197, 94, 0.16);
+    --v-border: #1b2720;
+    --v-border-strong: #273c30;
+    --v-border-focus: #22c55e;
+
+    --v-text: #f9fafb;
+    --v-text-strong: #ffffff;
+    --v-text-muted: #9ca3af;
+    --v-text-subtle: #6b7280;
+
+    --v-accent: #22c55e;
+    --v-accent-hover: #16a34a;
+    --v-accent-text: #03150a;
+    --v-accent-soft: rgba(34, 197, 94, 0.14);
+    --v-accent-border: rgba(34, 197, 94, 0.4);
+    --v-highlight: #4ade80;
+    --v-highlight-soft: rgba(34, 197, 94, 0.12);
+
+    --v-green: #22c55e;
+    --v-green-soft: rgba(34, 197, 94, 0.15);
+    --v-green-text: #86efac;
+    --v-amber: #eab308;
+    --v-amber-soft: rgba(234, 179, 8, 0.15);
+    --v-amber-text: #fde047;
+    --v-red: #ef4444;
+    --v-red-soft: rgba(239, 68, 68, 0.15);
+    --v-red-text: #fca5a5;
+    --v-blue: #34d399;
+
+    --v-topbar-bg: rgba(0, 0, 0, 0.9);
+    --v-dock-bg: rgba(9, 12, 10, 0.96);
+    --v-close-filter: invert(1) grayscale(100%) brightness(200%);
+}
+
+html[data-theme="light"] {
+    --v-canvas: #f6f4eb;
+    --v-surface: #fdfcf7;
+    --v-elevated: #eeeadc;
+    --v-hover: #e7e2cf;
+    --v-active: #dcfce7;
+    --v-border: #dfd9c3;
+    --v-border-strong: #c8bfa0;
+    --v-border-focus: #15803d;
+
+    --v-text: #1c241e;
+    --v-text-strong: #0f1712;
+    --v-text-muted: #525f55;
+    --v-text-subtle: #738075;
+
+    --v-accent: #15803d;
+    --v-accent-hover: #166534;
+    --v-accent-text: #ffffff;
+    --v-accent-soft: rgba(21, 128, 61, 0.12);
+    --v-accent-border: rgba(21, 128, 61, 0.35);
+    --v-highlight: #ca8a04;
+    --v-highlight-soft: rgba(234, 179, 8, 0.2);
+
+    --v-green: #15803d;
+    --v-green-soft: #dcfce7;
+    --v-green-text: #14532d;
+    --v-amber: #ca8a04;
+    --v-amber-soft: #fef08a;
+    --v-amber-text: #713f12;
+    --v-red: #dc2626;
+    --v-red-soft: #fee2e2;
+    --v-red-text: #991b1b;
+    --v-blue: #15803d;
+
+    --v-topbar-bg: rgba(246, 244, 235, 0.92);
+    --v-dock-bg: rgba(253, 252, 247, 0.96);
+    --v-close-filter: none;
+}
+
+:root {
+    --v-sidebar-w: 248px;
+    --v-topbar-h: 56px;
     --v-radius: 8px;
-    --v-radius-lg: 10px;
+    --v-radius-lg: 11px;
     --v-transition: all 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 
-    /* Bootstrap CSS variable overrides */
     --bs-body-bg: var(--v-canvas);
     --bs-body-color: var(--v-text);
     --bs-border-color: var(--v-border);
@@ -58,7 +151,6 @@ html, body {
     font-size: 14px;
     line-height: 1.5;
     -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
     min-height: 100vh;
 }
 
@@ -66,10 +158,19 @@ body {
     display: flex;
     flex-direction: column;
     overflow-x: hidden;
+    transition: background-color 0.2s ease, color 0.2s ease;
 }
 
 code, pre, .font-monospace, .v-mono {
     font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
+}
+
+.g-serif-reader {
+    font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+    font-size: 1.03rem;
+    line-height: 1.75;
+    color: var(--v-text-strong);
+    white-space: pre-line;
 }
 
 a {
@@ -79,7 +180,7 @@ a {
 }
 
 a:hover {
-    color: var(--v-white);
+    color: var(--v-text-strong);
 }
 
 /* Custom Scrollbar */
@@ -91,19 +192,16 @@ a:hover {
     background: var(--v-canvas);
 }
 ::-webkit-scrollbar-thumb {
-    background: #27272a;
+    background: var(--v-border-strong);
     border-radius: 3px;
-}
-::-webkit-scrollbar-thumb:hover {
-    background: #3f3f46;
 }
 
 /* =========================================================
-   Top Bar (54px sticky Vercel-style header)
+   Top Header
    ========================================================= */
 .v-topbar {
     height: var(--v-topbar-h);
-    background-color: rgba(0, 0, 0, 0.88);
+    background-color: var(--v-topbar-bg);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--v-border);
@@ -120,51 +218,61 @@ a:hover {
 .v-brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.6rem;
-    font-weight: 600;
-    font-size: 0.95rem;
-    letter-spacing: -0.02em;
-    color: var(--v-white);
+    gap: 0.55rem;
+    font-weight: 700;
+    font-size: 0.98rem;
+    letter-spacing: -0.025em;
+    color: var(--v-text-strong);
+}
+
+.g-logo-mark {
+    width: 26px;
+    height: 26px;
+    border-radius: 7px;
+    background: var(--v-accent);
+    color: var(--v-accent-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
 }
 
 .v-brand-divider {
     color: var(--v-border-strong);
     font-weight: 300;
-    font-size: 1.1rem;
     user-select: none;
 }
 
 .v-role-pill {
     font-size: 0.7rem;
-    font-weight: 500;
-    padding: 0.15rem 0.5rem;
+    font-weight: 600;
+    padding: 0.16rem 0.55rem;
     border-radius: 999px;
     border: 1px solid var(--v-border-strong);
     background: var(--v-elevated);
     color: var(--v-text-muted);
-    letter-spacing: 0.01em;
 }
 
 .v-role-pill.is-admin {
-    border-color: rgba(59, 130, 246, 0.35);
-    background: var(--v-blue-soft);
-    color: #93c5fd;
+    border-color: var(--v-accent-border);
+    background: var(--v-accent-soft);
+    color: var(--v-accent);
 }
 
 .v-role-pill.is-student {
     border-color: rgba(16, 185, 129, 0.35);
     background: var(--v-green-soft);
-    color: #6ee7b7;
+    color: var(--v-green-text);
 }
 
 .v-topbar-center {
-    font-size: 0.85rem;
+    font-size: 0.84rem;
     font-weight: 500;
     color: var(--v-text-muted);
 }
 
 /* =========================================================
-   App Workspace Grid (Sidebar + Main Panel)
+   App Shell (Sidebar + Content)
    ========================================================= */
 .v-shell {
     display: flex;
@@ -175,11 +283,11 @@ a:hover {
 .v-sidebar {
     width: var(--v-sidebar-w);
     flex-shrink: 0;
-    background-color: var(--v-canvas);
+    background-color: var(--v-surface);
     border-right: 1px solid var(--v-border);
     display: flex;
     flex-direction: column;
-    padding: 0.85rem 0.75rem;
+    padding: 0.9rem 0.75rem;
     position: sticky;
     top: var(--v-topbar-h);
     height: calc(100vh - var(--v-topbar-h));
@@ -193,7 +301,7 @@ a:hover {
 
 .v-sidebar-find input {
     width: 100%;
-    background: var(--v-surface);
+    background: var(--v-canvas);
     border: 1px solid var(--v-border);
     border-radius: 6px;
     padding: 0.42rem 2rem 0.42rem 2rem;
@@ -205,7 +313,6 @@ a:hover {
 
 .v-sidebar-find input:focus {
     border-color: var(--v-border-focus);
-    background: var(--v-elevated);
 }
 
 .v-sidebar-find .v-find-icon {
@@ -259,6 +366,7 @@ a:hover {
     color: var(--v-text-muted);
     font-size: 0.84rem;
     font-weight: 500;
+    border-left: 2px solid transparent;
     transition: var(--v-transition);
 }
 
@@ -273,39 +381,40 @@ a:hover {
     width: 18px;
     text-align: center;
     color: var(--v-text-subtle);
-    transition: var(--v-transition);
 }
 
 .v-nav-link:hover {
     background-color: var(--v-hover);
-    color: var(--v-text);
+    color: var(--v-text-strong);
 }
 
 .v-nav-link:hover i {
-    color: var(--v-text);
+    color: var(--v-text-strong);
 }
 
 .v-nav-link.active {
     background-color: var(--v-active);
-    color: var(--v-white);
+    color: var(--v-text-strong);
+    border-left-color: var(--v-accent);
+    font-weight: 600;
 }
 
 .v-nav-link.active i {
-    color: var(--v-white);
+    color: var(--v-accent);
 }
 
 .v-sidebar-card {
     margin-top: auto;
     padding: 0.9rem;
     border-radius: var(--v-radius);
-    background: var(--v-surface);
+    background: var(--v-elevated);
     border: 1px solid var(--v-border);
 }
 
 .v-sidebar-card h6 {
     font-size: 0.82rem;
     font-weight: 600;
-    color: var(--v-white);
+    color: var(--v-text-strong);
     margin-bottom: 0.35rem;
 }
 
@@ -316,7 +425,6 @@ a:hover {
     margin-bottom: 0.75rem;
 }
 
-/* Main Workspace Canvas */
 .v-main {
     flex: 1;
     min-width: 0;
@@ -330,14 +438,14 @@ a:hover {
 }
 
 /* =========================================================
-   Buttons (Crisp White Primary, Dark Ghost Secondary)
+   Buttons (Theme-Aware Accents)
    ========================================================= */
 .btn-v-primary {
-    background-color: var(--v-white);
-    color: var(--v-black);
-    border: 1px solid var(--v-white);
-    font-weight: 500;
-    font-size: 0.84rem;
+    background-color: var(--v-accent);
+    color: var(--v-accent-text);
+    border: 1px solid var(--v-accent);
+    font-weight: 600;
+    font-size: 0.83rem;
     padding: 0.42rem 0.9rem;
     border-radius: 6px;
     display: inline-flex;
@@ -345,12 +453,13 @@ a:hover {
     justify-content: center;
     gap: 0.4rem;
     transition: var(--v-transition);
+    cursor: pointer;
 }
 
 .btn-v-primary:hover {
-    background-color: #d4d4d8;
-    border-color: #d4d4d8;
-    color: var(--v-black);
+    background-color: var(--v-accent-hover);
+    border-color: var(--v-accent-hover);
+    color: var(--v-accent-text);
 }
 
 .btn-v-secondary {
@@ -358,7 +467,7 @@ a:hover {
     color: var(--v-text);
     border: 1px solid var(--v-border-strong);
     font-weight: 500;
-    font-size: 0.84rem;
+    font-size: 0.83rem;
     padding: 0.42rem 0.9rem;
     border-radius: 6px;
     display: inline-flex;
@@ -366,12 +475,13 @@ a:hover {
     justify-content: center;
     gap: 0.4rem;
     transition: var(--v-transition);
+    cursor: pointer;
 }
 
 .btn-v-secondary:hover {
     background-color: var(--v-hover);
-    border-color: #404040;
-    color: var(--v-white);
+    border-color: var(--v-border-focus);
+    color: var(--v-text-strong);
 }
 
 .btn-v-ghost {
@@ -386,16 +496,17 @@ a:hover {
     align-items: center;
     gap: 0.35rem;
     transition: var(--v-transition);
+    cursor: pointer;
 }
 
 .btn-v-ghost:hover {
     background: var(--v-hover);
-    color: var(--v-white);
+    color: var(--v-text-strong);
 }
 
 .btn-v-danger {
     background-color: var(--v-red-soft);
-    color: #fca5a5;
+    color: var(--v-red-text);
     border: 1px solid rgba(239, 68, 68, 0.35);
     font-weight: 500;
     font-size: 0.82rem;
@@ -409,47 +520,60 @@ a:hover {
 }
 
 .btn-v-danger:hover {
-    background-color: rgba(239, 68, 68, 0.25);
-    color: var(--v-white);
+    background-color: var(--v-red);
+    color: #ffffff;
 }
 
-/* Override Bootstrap standard button themes to match Vercel minimalism */
-.btn-primary {
-    background-color: var(--v-white);
-    border-color: var(--v-white);
-    color: var(--v-black);
-    font-weight: 500;
+/* Light-Theme Warm Yellow Highlight Banner */
+.g-hero-banner {
+    background: var(--v-surface);
+    border: 1px solid var(--v-border);
+    border-left: 4px solid var(--v-accent);
+    border-radius: var(--v-radius-lg);
+    padding: 1.35rem 1.5rem;
+    margin-bottom: 1.35rem;
 }
-.btn-primary:hover, .btn-primary:focus {
-    background-color: #d4d4d8;
-    border-color: #d4d4d8;
-    color: var(--v-black);
-}
-.btn-outline-primary, .btn-outline-dark, .btn-outline-secondary {
-    background-color: var(--v-surface);
-    border-color: var(--v-border-strong);
-    color: var(--v-text);
-}
-.btn-outline-primary:hover, .btn-outline-dark:hover, .btn-outline-secondary:hover {
-    background-color: var(--v-hover);
-    border-color: #52525b;
-    color: var(--v-white);
-}
-.btn-success {
-    background-color: var(--v-green);
-    border-color: var(--v-green);
-    color: #022c22;
-    font-weight: 600;
-}
-.btn-warning {
-    background-color: var(--v-amber);
-    border-color: var(--v-amber);
-    color: #1c1917;
-    font-weight: 600;
+
+html[data-theme="light"] .g-hero-banner {
+    background: linear-gradient(120deg, #fdfcf7 0%, #fef9c3 55%, #dcfce7 100%);
+    border-color: #dfd9c3;
 }
 
 /* =========================================================
-   Surfaces, Cards & Vercel List Containers
+   Discipline Filter Pills
+   ========================================================= */
+.g-chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin-bottom: 1.15rem;
+}
+
+.g-chip {
+    padding: 0.28rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 500;
+    background: var(--v-surface);
+    border: 1px solid var(--v-border-strong);
+    color: var(--v-text-muted);
+    cursor: pointer;
+    transition: var(--v-transition);
+}
+
+.g-chip:hover {
+    background: var(--v-hover);
+    color: var(--v-text-strong);
+}
+
+.g-chip.active {
+    background: var(--v-accent);
+    border-color: var(--v-accent);
+    color: var(--v-accent-text);
+}
+
+/* =========================================================
+   Surfaces, Cards & Lists
    ========================================================= */
 .v-card {
     background-color: var(--v-surface);
@@ -473,9 +597,9 @@ a:hover {
 }
 
 .v-section-title {
-    font-size: 0.88rem;
+    font-size: 0.9rem;
     font-weight: 600;
-    color: var(--v-text);
+    color: var(--v-text-strong);
     margin: 0;
 }
 
@@ -490,9 +614,9 @@ a:hover {
 
 .v-page-title {
     font-size: 1.35rem;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.025em;
-    color: var(--v-white);
+    color: var(--v-text-strong);
     margin: 0;
 }
 
@@ -502,7 +626,6 @@ a:hover {
     margin: 0.2rem 0 0;
 }
 
-/* Override Bootstrap cards & form cards */
 .card, .form-card {
     background-color: var(--v-surface) !important;
     border: 1px solid var(--v-border) !important;
@@ -514,12 +637,7 @@ a:hover {
 .card-header {
     background-color: var(--v-surface) !important;
     border-bottom: 1px solid var(--v-border) !important;
-    color: var(--v-text) !important;
-}
-
-.card-footer {
-    background-color: var(--v-surface) !important;
-    border-top: 1px solid var(--v-border) !important;
+    color: var(--v-text-strong) !important;
 }
 
 .stat-card {
@@ -532,14 +650,13 @@ a:hover {
 
 .stat-card:hover {
     border-color: var(--v-border-strong);
-    background-color: var(--v-elevated);
 }
 
 .stat-number {
     font-size: 1.65rem;
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.03em;
-    color: var(--v-white);
+    color: var(--v-text-strong);
     line-height: 1.15;
 }
 
@@ -550,31 +667,18 @@ a:hover {
     margin-top: 0.25rem;
 }
 
-.icon-box {
-    width: 38px;
-    height: 38px;
-    border-radius: 8px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.05rem;
-    border: 1px solid var(--v-border);
-}
-
-/* =========================================================
-   Vercel-Style Search Strip & View Toggle
-   ========================================================= */
+/* Search Toolbar */
 .v-toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.65rem;
-    margin-bottom: 1.25rem;
+    margin-bottom: 1rem;
 }
 
 .v-search-wrap {
     flex: 1;
-    min-width: 220px;
+    min-width: 210px;
     position: relative;
 }
 
@@ -582,7 +686,7 @@ a:hover {
     width: 100%;
     height: 38px;
     background-color: var(--v-surface);
-    border: 1px solid var(--v-border);
+    border: 1px solid var(--v-border-strong);
     border-radius: 7px;
     padding: 0 2.5rem 0 2.3rem;
     color: var(--v-text);
@@ -593,7 +697,6 @@ a:hover {
 
 .v-search-wrap input:focus {
     border-color: var(--v-border-focus);
-    background-color: var(--v-elevated);
 }
 
 .v-search-wrap .v-search-icon {
@@ -615,7 +718,7 @@ a:hover {
 .v-view-toggle {
     display: inline-flex;
     background: var(--v-surface);
-    border: 1px solid var(--v-border);
+    border: 1px solid var(--v-border-strong);
     border-radius: 7px;
     padding: 2px;
     height: 38px;
@@ -638,12 +741,10 @@ a:hover {
 .v-view-btn.active,
 .v-view-btn:hover {
     background: var(--v-active);
-    color: var(--v-white);
+    color: var(--v-text-strong);
 }
 
-/* =========================================================
-   Vercel-Style Project/Book List Rows & Telemetry Rings
-   ========================================================= */
+/* List Rows */
 .v-list-container {
     background-color: var(--v-surface);
     border: 1px solid var(--v-border);
@@ -670,8 +771,8 @@ a:hover {
 }
 
 .v-item-avatar {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
     border-radius: 8px;
     background: var(--v-elevated);
     border: 1px solid var(--v-border-strong);
@@ -679,8 +780,8 @@ a:hover {
     align-items: center;
     justify-content: center;
     font-weight: 600;
-    font-size: 0.8rem;
-    color: var(--v-white);
+    font-size: 0.78rem;
+    color: var(--v-accent);
     flex-shrink: 0;
 }
 
@@ -688,19 +789,18 @@ a:hover {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0.55rem 0;
+    padding: 0.52rem 0;
     font-size: 0.82rem;
 }
 
 .v-ring {
-    width: 14px;
-    height: 14px;
+    width: 12px;
+    height: 12px;
     border-radius: 50%;
-    border: 2px solid var(--v-border-strong);
+    border: 2.5px solid var(--v-border-strong);
     display: inline-block;
     flex-shrink: 0;
 }
-
 .v-ring-blue { border-color: var(--v-blue); }
 .v-ring-green { border-color: var(--v-green); }
 .v-ring-amber { border-color: var(--v-amber); }
@@ -713,39 +813,37 @@ a:hover {
     display: inline-block;
 }
 
-/* Progress Bar Minimal */
 .v-progress {
     height: 5px;
     background: var(--v-elevated);
     border-radius: 999px;
     overflow: hidden;
 }
+
 .v-progress-bar {
     height: 100%;
     border-radius: 999px;
-    background: var(--v-white);
+    background: var(--v-accent);
 }
 
-/* =========================================================
-   Badges, Tables & Forms (Dark Contrast Hardening)
-   ========================================================= */
+/* Badges & Pills */
 .badge-in-stock {
     background-color: var(--v-green-soft);
-    color: #6ee7b7;
+    color: var(--v-green-text);
     border: 1px solid rgba(16, 185, 129, 0.3);
     font-weight: 500;
 }
 
 .badge-low-stock {
     background-color: var(--v-amber-soft);
-    color: #fcd34d;
-    border: 1px solid rgba(245, 158, 11, 0.3);
+    color: var(--v-amber-text);
+    border: 1px solid rgba(234, 179, 8, 0.35);
     font-weight: 500;
 }
 
 .badge-out-stock {
     background-color: var(--v-red-soft);
-    color: #fca5a5;
+    color: var(--v-red-text);
     border: 1px solid rgba(239, 68, 68, 0.3);
     font-weight: 500;
 }
@@ -769,7 +867,7 @@ a:hover {
     --bs-table-color: var(--v-text);
     --bs-table-border-color: var(--v-border);
     --bs-table-hover-bg: var(--v-hover);
-    --bs-table-hover-color: var(--v-white);
+    --bs-table-hover-color: var(--v-text-strong);
     margin-bottom: 0;
 }
 
@@ -796,7 +894,7 @@ a:hover {
     border-bottom: none;
 }
 
-/* Inputs & Selects */
+/* Inputs */
 .form-control, .form-select, .input-group-text {
     background-color: var(--v-surface) !important;
     border: 1px solid var(--v-border-strong) !important;
@@ -810,26 +908,16 @@ a:hover {
 }
 
 .form-control:focus, .form-select:focus {
-    background-color: var(--v-elevated) !important;
-    border-color: #71717a !important;
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.08) !important;
-    color: var(--v-white) !important;
+    background-color: var(--v-surface) !important;
+    border-color: var(--v-border-focus) !important;
+    box-shadow: 0 0 0 2px var(--v-accent-soft) !important;
+    color: var(--v-text-strong) !important;
 }
 
 .form-label {
     color: var(--v-text);
     font-size: 0.82rem;
     font-weight: 500;
-}
-
-.form-check-input {
-    background-color: var(--v-surface);
-    border-color: var(--v-border-strong);
-}
-
-.form-check-input:checked {
-    background-color: var(--v-white);
-    border-color: var(--v-white);
 }
 
 /* Dropdowns & Modals */
@@ -847,13 +935,9 @@ a:hover {
     padding: 0.45rem 0.7rem;
 }
 
-.dropdown-item:hover, .dropdown-item:focus {
+.dropdown-item:hover, .dropdown-item:focus, .dropdown-item.active {
     background-color: var(--v-hover);
-    color: var(--v-white);
-}
-
-.dropdown-divider {
-    border-color: var(--v-border);
+    color: var(--v-text-strong);
 }
 
 .modal-content {
@@ -868,7 +952,31 @@ a:hover {
 }
 
 .btn-close {
-    filter: invert(1) grayscale(100%) brightness(200%);
+    filter: var(--v-close-filter);
+}
+
+/* Reader Tabs inside Book Preview Modal */
+.g-reader-tabs .nav-link {
+    color: var(--v-text-muted);
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 0.55rem 0.85rem;
+    background: transparent;
+}
+.g-reader-tabs .nav-link.active {
+    color: var(--v-text-strong);
+    border-bottom-color: var(--v-accent);
+    background: transparent;
+}
+
+.g-reader-page-box {
+    background: var(--v-canvas);
+    border: 1px solid var(--v-border-strong);
+    border-radius: var(--v-radius);
+    padding: 1.35rem 1.5rem;
+    min-height: 230px;
 }
 
 /* Alerts */
@@ -877,38 +985,33 @@ a:hover {
     font-size: 0.84rem;
     border-width: 1px;
 }
-
 .alert-success {
-    background-color: rgba(16, 185, 129, 0.12);
-    border-color: rgba(16, 185, 129, 0.3);
-    color: #a7f3d0;
+    background-color: var(--v-green-soft);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: var(--v-green-text);
 }
-
 .alert-danger {
-    background-color: rgba(239, 68, 68, 0.12);
-    border-color: rgba(239, 68, 68, 0.3);
-    color: #fecaca;
+    background-color: var(--v-red-soft);
+    border-color: rgba(239, 68, 68, 0.35);
+    color: var(--v-red-text);
 }
-
 .alert-warning {
-    background-color: rgba(245, 158, 11, 0.12);
-    border-color: rgba(245, 158, 11, 0.3);
-    color: #fde68a;
+    background-color: var(--v-amber-soft);
+    border-color: rgba(234, 179, 8, 0.4);
+    color: var(--v-amber-text);
 }
-
 .alert-info, .alert-light, .alert-secondary, .alert-dark {
     background-color: var(--v-elevated);
     border-color: var(--v-border-strong);
     color: var(--v-text);
 }
 
-/* Utility compatibility helpers */
-.bg-light, .bg-white {
-    background-color: var(--v-surface) !important;
-    color: var(--v-text) !important;
+/* Compatibility Helpers */
+.text-white {
+    color: var(--v-text-strong) !important;
 }
 .text-dark {
-    color: var(--v-white) !important;
+    color: var(--v-text-strong) !important;
 }
 .text-muted, .text-secondary {
     color: var(--v-text-muted) !important;
@@ -917,17 +1020,15 @@ a:hover {
     border-color: var(--v-border) !important;
 }
 
-/* Auth Container */
 .auth-container {
     max-width: 440px;
     margin: 2rem auto;
 }
 
-/* Command Palette */
 .v-cmd-modal .modal-content {
-    background: #09090b;
+    background: var(--v-surface);
     border: 1px solid var(--v-border-strong);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
 }
 
 .v-cmd-item {
@@ -940,20 +1041,18 @@ a:hover {
     cursor: pointer;
     transition: var(--v-transition);
 }
-
 .v-cmd-item:hover {
     background: var(--v-hover);
-    color: var(--v-white);
+    color: var(--v-text-strong);
 }
 
-/* Offcanvas Mobile Drawer */
 .offcanvas {
-    background-color: var(--v-canvas);
+    background-color: var(--v-surface);
     color: var(--v-text);
     border-right: 1px solid var(--v-border);
 }
 
-/* Mobile Bottom App Navigation (< 992px) */
+/* Mobile Dock */
 .v-mobile-dock {
     display: none;
 }
@@ -989,7 +1088,7 @@ a:hover {
         left: 0;
         right: 0;
         height: 60px;
-        background: rgba(10, 10, 10, 0.95);
+        background: var(--v-dock-bg);
         backdrop-filter: blur(12px);
         -webkit-backdrop-filter: blur(12px);
         border-top: 1px solid var(--v-border);
@@ -1020,14 +1119,13 @@ a:hover {
 
     .v-mobile-dock-item.active,
     .v-mobile-dock-item:hover {
-        color: var(--v-white);
+        color: var(--v-accent);
     }
 }
 
-/* Footer */
 .v-footer {
     border-top: 1px solid var(--v-border);
-    background-color: var(--v-canvas);
+    background-color: var(--v-surface);
     color: var(--v-text-muted);
     padding: 1rem 1.75rem;
     font-size: 0.78rem;

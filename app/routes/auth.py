@@ -154,8 +154,8 @@ def register():
             username=sanitize_input(form.username.data.strip()),
             email=form.email.data.strip().lower(),
             full_name=sanitize_input(form.full_name.data.strip()),
-            roll_number=form.roll_number.data.strip().upper(),
-            phone=form.phone.data.strip() if form.phone.data else None,
+            roll_number=None,
+            phone=form.phone.data.strip(),
             role='student',
             is_active=True
         )
@@ -166,7 +166,7 @@ def register():
 
         log_activity(
             action='STUDENT_REGISTER',
-            details=f"Student registered. Roll: {user.roll_number}, Email: {user.email}",
+            details=f"Student registered. Email: {user.email}",
             user_id=user.id,
             username=user.username
         )
@@ -222,14 +222,14 @@ def change_password():
 @auth_bp.route('/demo-login/<string:role>', methods=['POST'])
 def demo_login(role):
     """
-    One-click sandbox demo sign-in for evaluating Admin or Student workspaces.
-    Only permits pre-designated demo accounts and resets session ID against fixation.
+    One-click sandbox demo sign-in for evaluating the Student workspace.
+    Only permits the designated student demo account and resets session ID against fixation.
     """
-    if role not in ('student', 'admin'):
-        flash('Invalid demo role requested.', 'danger')
-        return redirect(url_for('main.index'))
+    if role != 'student':
+        flash('Demo access is available exclusively for the Student portal.', 'warning')
+        return redirect(url_for('auth.login'))
 
-    target_username = 'admin' if role == 'admin' else 'cyber_student'
+    target_username = 'cyber_student'
     user = User.query.filter_by(username=target_username).first()
 
     if not user:
@@ -241,7 +241,7 @@ def demo_login(role):
             print(f"[DEMO SEED ERROR] {e}")
 
     if not user or not user.is_active:
-        flash('Demo account is currently unavailable.', 'warning')
+        flash('Student demo account is currently unavailable.', 'warning')
         return redirect(url_for('auth.login'))
 
     session.clear()
@@ -249,12 +249,9 @@ def demo_login(role):
     record_login_attempt(user.username, success=True)
     log_activity(
         action='DEMO_LOGIN_SUCCESS',
-        details=f'Launched interactive sandbox demo as {user.role} (@{user.username}).',
+        details=f'Launched interactive Student sandbox demo (@{user.username}).',
         user_id=user.id,
         username=user.username
     )
-    flash(f'Entered live {user.role.capitalize()} Sandbox Demo as {user.full_name}.', 'success')
-
-    if user.role == 'admin':
-        return redirect(url_for('admin.dashboard'))
+    flash(f'Entered live Student Sandbox Demo as {user.full_name}.', 'success')
     return redirect(url_for('student.dashboard'))

@@ -152,8 +152,54 @@ def api_search():
             'shelf': b.shelf_location,
             'available': b.available_copies,
             'total': b.total_copies,
-            'description': b.description or ''
+            'description': b.description or '',
+            'toc': b.table_of_contents or '',
+            'excerpt': b.sample_excerpt or ''
         }
         for b in books
     ]
     return jsonify({'books': results})
+
+
+@main_bp.route('/api/book/<int:book_id>/preview')
+def api_book_preview(book_id):
+    """Return full book metadata, Table of Contents (Index), and Chapter 1 sample pages."""
+    b = db.session.get(Book, book_id)
+    if not b:
+        return jsonify({'error': 'Book not found'}), 404
+
+    clean_isbn = b.isbn.replace('-', '').strip()
+    toc_text = b.table_of_contents or (
+        f"Front Matter & Preface\n"
+        f"Chapter 1: Foundations of {b.category}\n"
+        f"Chapter 2: Core Principles & Architecture\n"
+        f"Chapter 3: Practical Case Studies & Implementation\n"
+        f"Appendix & Reference Index"
+    )
+    excerpt_text = b.sample_excerpt or (
+        f"[Page 1 — Title & Overview]\n"
+        f"{b.title}\nBy {b.author}\n\n"
+        f"{b.description or 'Comprehensive academic volume covering foundational theory and practical exercises.'}\n\n"
+        f"---PAGE---\n"
+        f"[Page 2 — Chapter 1 Introduction]\n"
+        f"This volume introduces the essential principles of {b.category}. Readers begin by examining core terminology, "
+        f"real-world motivations, and architectural models before progressing into hands-on examples and exercises.\n\n"
+        f"Shelf Reference: {b.shelf_location} • ISBN: {b.isbn}"
+    )
+
+    return jsonify({
+        'id': b.id,
+        'title': b.title,
+        'author': b.author,
+        'isbn': b.isbn,
+        'clean_isbn': clean_isbn,
+        'category': b.category,
+        'shelf': b.shelf_location,
+        'available': b.available_copies,
+        'total': b.total_copies,
+        'description': b.description or '',
+        'toc': toc_text,
+        'excerpt': excerpt_text,
+        'openlibrary_url': f"https://openlibrary.org/isbn/{clean_isbn}",
+        'google_books_url': f"https://books.google.com/books?vid=ISBN{clean_isbn}"
+    })

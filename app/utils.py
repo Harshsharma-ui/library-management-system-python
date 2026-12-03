@@ -161,6 +161,15 @@ def ensure_schema_columns():
                 text("ALTER TABLE issue_records ADD COLUMN renewed_count INTEGER NOT NULL DEFAULT 0")
             )
             db.session.commit()
+
+        book_result = db.session.execute(text("PRAGMA table_info(books)")).fetchall()
+        book_cols = {row[1] for row in book_result}
+        if book_cols:
+            if 'table_of_contents' not in book_cols:
+                db.session.execute(text("ALTER TABLE books ADD COLUMN table_of_contents TEXT DEFAULT ''"))
+            if 'sample_excerpt' not in book_cols:
+                db.session.execute(text("ALTER TABLE books ADD COLUMN sample_excerpt TEXT DEFAULT ''"))
+            db.session.commit()
     except Exception as e:
         db.session.rollback()
         print(f"[SCHEMA NOTE] Column check skipped: {e}")

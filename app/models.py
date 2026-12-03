@@ -78,6 +78,11 @@ class User(UserMixin, db.Model):
         """Check if user has administrative privileges."""
         return self.role == 'admin'
 
+    @property
+    def member_code(self):
+        """Display roll number if present, otherwise a clean generated member ID."""
+        return self.roll_number if self.roll_number else f"MEM-{self.id:04d}"
+
     def __repr__(self):
         return f"<User id={self.id} username='{self.username}' role='{self.role}'>"
 
@@ -95,6 +100,8 @@ class Book(db.Model):
     available_copies = db.Column(db.Integer, default=1, nullable=False)
     shelf_location = db.Column(db.String(50), default='General', nullable=False)
     description = db.Column(db.Text, default='', nullable=True)
+    table_of_contents = db.Column(db.Text, default='', nullable=True)
+    sample_excerpt = db.Column(db.Text, default='', nullable=True)
     created_at = db.Column(db.DateTime, default=get_utc_now, nullable=False)
 
     # Relationships

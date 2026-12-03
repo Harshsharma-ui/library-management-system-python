@@ -157,7 +157,7 @@
                                         <td class="fw-medium text-white">{{ record.book.title }}</td>
                                         <td>
                                             <div>{{ record.student.full_name }}</div>
-                                            <div class="v-mono text-muted" style="font-size:0.72rem;">{{ record.student.roll_number }}</div>
+                                            <div class="v-mono text-muted" style="font-size:0.72rem;">{{ record.student.member_code }}</div>
                                         </td>
                                         <td><span class="badge badge-out-stock">{{ record.overdue_days }}d</span></td>
                                         <td class="v-mono text-danger fw-medium">₹{{ record.calculate_potential_fine() }}</td>

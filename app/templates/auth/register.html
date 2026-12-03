@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Student Registration - Granthify{% endblock %}
-{% block topbar_context %}Register{% endblock %}
+{% block topbar_context %}Student Register{% endblock %}
 
 {% block content %}
 <div class="auth-container" style="max-width: 560px;">
@@ -9,11 +9,11 @@
         <div class="v-card-body p-4">
             <div class="mb-4">
                 <div class="d-inline-flex align-items-center gap-2 mb-2">
-                    <span class="v-pill">Student Onboarding</span>
+                    <span class="v-pill">Open Registration</span>
                     <span class="v-pill">Bcrypt 12x</span>
                 </div>
                 <h1 class="v-page-title">Student Registration</h1>
-                <p class="v-page-subtitle">Create your verified library member account.</p>
+                <p class="v-page-subtitle">Create your library member account from any college or institution.</p>
             </div>
 
             <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
@@ -29,9 +29,9 @@
                     </div>
 
                     <div class="col-md-6">
-                        <label for="roll_number" class="form-label">Roll Number *</label>
-                        {{ form.roll_number(class="form-control" + (" is-invalid" if form.roll_number.errors else ""), placeholder="e.g. 23CS042", id="roll_number") }}
-                        {% for error in form.roll_number.errors %}
+                        <label for="phone" class="form-label">Contact Phone *</label>
+                        {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="", id="phone") }}
+                        {% for error in form.phone.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>
@@ -44,18 +44,10 @@
                         {% endfor %}
                     </div>
 
-                    <div class="col-md-7">
-                        <label for="email" class="form-label">College Email Address *</label>
-                        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="student@college.edu", id="email") }}
+                    <div class="col-12">
+                        <label for="email" class="form-label">Email Address *</label>
+                        {{ form.email(class="form-control" + (" is-invalid" if form.email.errors else ""), placeholder="student@example.edu", id="email") }}
                         {% for error in form.email.errors %}
-                            <div class="text-danger small mt-1">{{ error }}</div>
-                        {% endfor %}
-                    </div>
-
-                    <div class="col-md-5">
-                        <label for="phone" class="form-label">Contact Phone</label>
-                        {{ form.phone(class="form-control" + (" is-invalid" if form.phone.errors else ""), placeholder="", id="phone") }}
-                        {% for error in form.phone.errors %}
                             <div class="text-danger small mt-1">{{ error }}</div>
                         {% endfor %}
                     </div>

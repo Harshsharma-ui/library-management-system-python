@@ -67,7 +67,7 @@
                         <td><span class="v-mono small text-muted">#REQ-{{ req.id }}</span></td>
                         <td>
                             <div class="fw-semibold text-white">{{ req.student.full_name }}</div>
-                            <div class="text-muted small v-mono">{{ req.student.roll_number }} &bull; @{{ req.student.username }}</div>
+                            <div class="text-muted small v-mono">{{ req.student.member_code }} &bull; @{{ req.student.username }}</div>
                         </td>
                         <td>
                             <div class="fw-medium text-white">{{ req.book.title }}</div>
@@ -135,7 +135,7 @@
                         </td>
                         <td>
                             <div class="text-white">{{ issue.student.full_name }}</div>
-                            <div class="text-muted small v-mono">{{ issue.student.roll_number }}</div>
+                            <div class="text-muted small v-mono">{{ issue.student.member_code }}</div>
                         </td>
                         <td class="small text-muted">{{ issue.issue_date.strftime('%d %b %Y') if issue.issue_date else '-' }}</td>
                         <td class="small fw-medium {% if issue.is_overdue %}text-danger{% else %}text-white{% endif %}">

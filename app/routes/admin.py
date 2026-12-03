@@ -282,7 +282,7 @@ def toggle_student_status(student_id):
     status_str = 'activated' if student.is_active else 'deactivated'
     log_activity(
         action='STUDENT_STATUS_TOGGLED',
-        details=f"Admin {status_str} student account {student.username} (Roll: {student.roll_number})."
+        details=f"Admin {status_str} student account {student.username} (ID: {student.member_code})."
     )
     flash(f"Student account {student.username} has been {status_str}.", 'success')
     return redirect(url_for('admin.students'))
@@ -317,8 +317,8 @@ def issue_return():
     direct_form = DirectIssueForm()
     # Populate dynamic choices
     direct_form.student_id.choices = [
-        (s.id, f"{s.roll_number} - {s.full_name} ({s.username})")
-        for s in User.query.filter_by(role='student', is_active=True).order_by(User.roll_number.asc()).all()
+        (s.id, f"{s.full_name} (@{s.username} • {s.member_code})")
+        for s in User.query.filter_by(role='student', is_active=True).order_by(User.full_name.asc()).all()
     ]
     direct_form.book_id.choices = [
         (b.id, f"{b.title} [Available: {b.available_copies}]")
@@ -368,7 +368,7 @@ def direct_issue():
         current_borrow_count = IssueRecord.query.filter_by(user_id=student.id, status='issued').count()
         if current_borrow_count >= max_borrow:
             flash(
-                f'Student {student.roll_number} already has {current_borrow_count} active loans '
+                f'Student {student.full_name} ({student.member_code}) already has {current_borrow_count} active loans '
                 f'(Max limit is {max_borrow}).',
                 'warning'
             )
@@ -652,13 +652,13 @@ def export_fines():
     """Export fine records as a sanitized CSV download."""
     output = io.StringIO()
     writer = csv.writer(output)
-    writer.writerow(['Fine ID', 'Student Name', 'Roll No', 'Book Title', 'Amount', 'Status', 'Created At'])
+    writer.writerow(['Fine ID', 'Student Name', 'Member ID', 'Book Title', 'Amount', 'Status', 'Created At'])
 
     for f in Fine.query.order_by(Fine.created_at.desc()).all():
         writer.writerow([
             f.id,
             csv_safe(f.user.full_name),
-            csv_safe(f.user.roll_number),
+            csv_safe(f.user.member_code),
             csv_safe(f.issue_record.book.title),
             f.amount,
             csv_safe(f.status),

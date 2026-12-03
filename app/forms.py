@@ -38,13 +38,8 @@ class StudentRegistrationForm(FlaskForm):
         DataRequired(message='Full name is required.'),
         Length(min=2, max=100)
     ])
-    roll_number = StringField('College Roll Number', validators=[
-        DataRequired(message='College roll number is required.'),
-        Length(min=3, max=30),
-        Regexp(r'^[a-zA-Z0-9\-_]+$', message='Roll number contains invalid characters.')
-    ])
-    phone = StringField('Phone Number', validators=[
-        Optional(),
+    phone = StringField('Contact Phone', validators=[
+        DataRequired(message='Contact phone number is required.'),
         Length(min=10, max=15, message='Phone number should be between 10 and 15 digits.'),
         Regexp(r'^\+?[0-9\- ]+$', message='Phone number must contain only numbers and optional + or -.')
     ])
@@ -71,11 +66,6 @@ class StudentRegistrationForm(FlaskForm):
         user = User.query.filter_by(email=field.data.strip().lower()).first()
         if user:
             raise ValidationError('An account with this email address already exists.')
-
-    def validate_roll_number(self, field):
-        user = User.query.filter_by(roll_number=field.data.strip().upper()).first()
-        if user:
-            raise ValidationError('A student with this roll number is already registered.')
 
 
 class BookForm(FlaskForm):

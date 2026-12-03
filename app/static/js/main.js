@@ -1,11 +1,78 @@
 /**
- * Granthify - Vercel-Inspired Client Controller
- * Handles Command Palette (Ctrl+K), live filtering, list/grid views,
- * deterministic SVG QR generation, 1-click citations, and security tools.
+ * Granthify - Client Application Controller
+ * Manages 3-mode theming (Light Ivory/Yellow/Green, Dark Black-Gray/White, Dark Black-White/Green),
+ * Book Preview & Sample Reader modal, Command Palette (Ctrl+K), and live filtering.
  */
 
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Auto-dismiss flash alerts after 5.5 seconds
+    // 1. Theme Initialization & Switchers
+    function getSavedDarkVariant() {
+        try {
+            const v = localStorage.getItem('granthify_dark_variant');
+            return (v === 'dark-emerald' || v === 'dark-mono') ? v : 'dark-mono';
+        } catch (e) {
+            return 'dark-mono';
+        }
+    }
+
+    function applyTheme(theme) {
+        const valid = ['light', 'dark-mono', 'dark-emerald'];
+        const chosen = valid.includes(theme) ? theme : 'dark-mono';
+        const html = document.documentElement;
+        html.setAttribute('data-theme', chosen);
+        html.setAttribute('data-bs-theme', chosen === 'light' ? 'light' : 'dark');
+
+        try {
+            localStorage.setItem('granthify_theme', chosen);
+            if (chosen !== 'light') {
+                localStorage.setItem('granthify_dark_variant', chosen);
+            }
+        } catch (e) {}
+
+        // Update 1-click toggle icon
+        const toggleIcon = document.getElementById('themeToggleIcon');
+        const toggleLabel = document.getElementById('themeToggleLabel');
+        if (toggleIcon) {
+            toggleIcon.className = chosen === 'light' ? 'bi bi-moon-stars' : 'bi bi-sun';
+        }
+        if (toggleLabel) {
+            toggleLabel.textContent = chosen === 'light' ? 'Dark' : 'Light';
+        }
+
+        // Mark active theme option in dropdown
+        document.querySelectorAll('[data-set-theme]').forEach(function (el) {
+            el.classList.toggle('active', el.getAttribute('data-set-theme') === chosen);
+        });
+    }
+
+    (function initTheme() {
+        let initial = 'dark-mono';
+        try {
+            initial = localStorage.getItem('granthify_theme') || 'dark-mono';
+        } catch (e) {}
+        applyTheme(initial);
+    })();
+
+    const themeToggleBtn = document.getElementById('themeToggleBtn');
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', function () {
+            const current = document.documentElement.getAttribute('data-theme') || 'dark-mono';
+            if (current === 'light') {
+                applyTheme(getSavedDarkVariant());
+            } else {
+                applyTheme('light');
+            }
+        });
+    }
+
+    document.querySelectorAll('[data-set-theme]').forEach(function (el) {
+        el.addEventListener('click', function (e) {
+            e.preventDefault();
+            applyTheme(this.getAttribute('data-set-theme'));
+        });
+    });
+
+    // 2. Auto-dismiss flash alerts
     document.querySelectorAll('.alert-dismissible').forEach(function (alertEl) {
         setTimeout(function () {
             try {
@@ -15,7 +82,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }, 5500);
     });
 
-    // 2. Client-side instant table filtering
+    // 3. Client-side instant table filtering
     const liveTableSearch = document.getElementById('liveTableSearch');
     if (liveTableSearch) {
         liveTableSearch.addEventListener('input', function () {
@@ -26,7 +93,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 3. Password visibility toggle
+    // 4. Password visibility toggle
     document.querySelectorAll('.toggle-password-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
             const targetId = this.getAttribute('data-target');
@@ -38,7 +105,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 4. Sidebar "Find" quick navigation filter (Desktop + Mobile)
+    // 5. Sidebar "Find" quick navigation filter
     document.querySelectorAll('.v-sidebar-find-input').forEach(function (inputEl) {
         inputEl.addEventListener('input', function () {
             const q = this.value.toLowerCase().trim();
@@ -51,7 +118,7 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 5. Overview List / Grid View Toggle & Live Catalog Filter
+    // 6. Overview List / Grid View Toggle & Discipline Chips Filter
     const listWrap = document.getElementById('overviewBookList');
     const gridWrap = document.getElementById('overviewBookGrid');
     const btnList = document.getElementById('viewToggleList');
@@ -70,15 +137,12 @@ document.addEventListener('DOMContentLoaded', function () {
             if (btnList) btnList.classList.add('active');
             if (btnGrid) btnGrid.classList.remove('active');
         }
-        try {
-            localStorage.setItem('granthify_view_mode', mode);
-        } catch (e) {}
+        try { localStorage.setItem('granthify_view_mode', mode); } catch (e) {}
     }
 
     if (btnList && btnGrid && listWrap && gridWrap) {
-        const savedMode = (function () {
-            try { return localStorage.getItem('granthify_view_mode') || 'list'; } catch (e) { return 'list'; }
-        })();
+        let savedMode = 'list';
+        try { savedMode = localStorage.getItem('granthify_view_mode') || 'list'; } catch (e) {}
         setOverviewMode(savedMode);
         btnList.addEventListener('click', () => setOverviewMode('list'));
         btnGrid.addEventListener('click', () => setOverviewMode('grid'));
@@ -86,9 +150,12 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const overviewSearch = document.getElementById('overviewLiveSearch');
     const overviewCategory = document.getElementById('overviewCategorySelect');
+    let activeChipCategory = '';
+
     function filterOverviewBooks() {
         const q = overviewSearch ? overviewSearch.value.toLowerCase().trim() : '';
-        const cat = overviewCategory ? overviewCategory.value.toLowerCase().trim() : '';
+        const selectCat = overviewCategory ? overviewCategory.value.toLowerCase().trim() : '';
+        const cat = activeChipCategory || selectCat;
         let visibleCount = 0;
 
         document.querySelectorAll('.v-book-item').forEach(function (item) {
@@ -111,9 +178,25 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     if (overviewSearch) overviewSearch.addEventListener('input', filterOverviewBooks);
-    if (overviewCategory) overviewCategory.addEventListener('change', filterOverviewBooks);
+    if (overviewCategory) {
+        overviewCategory.addEventListener('change', function () {
+            activeChipCategory = '';
+            document.querySelectorAll('.g-chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-cat') === ''));
+            filterOverviewBooks();
+        });
+    }
 
-    // 6. Global Keyboard Shortcuts (Ctrl+K / Cmd+K for Command Palette, / for Search, F for Sidebar Find)
+    document.querySelectorAll('.g-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            document.querySelectorAll('.g-chip').forEach(c => c.classList.remove('active'));
+            this.classList.add('active');
+            activeChipCategory = (this.getAttribute('data-cat') || '').toLowerCase();
+            if (overviewCategory) overviewCategory.value = this.getAttribute('data-cat') || '';
+            filterOverviewBooks();
+        });
+    });
+
+    // 7. Global Keyboard Shortcuts & Command Palette (Ctrl+K / Cmd+K)
     const cmdModalEl = document.getElementById('commandPaletteModal');
     const cmdInput = document.getElementById('cmdPaletteInput');
     let cmdModalInstance = null;
@@ -136,7 +219,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.addEventListener('keydown', function (e) {
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable;
+        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
 
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
             e.preventDefault();
@@ -164,7 +247,6 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    // Command Palette Live API Book Search
     const cmdResults = document.getElementById('cmdBookResults');
     let searchTimer = null;
 
@@ -182,7 +264,7 @@ document.addEventListener('DOMContentLoaded', function () {
                         ? '<span class="badge badge-in-stock">' + b.available + ' avail</span>'
                         : '<span class="badge badge-out-stock">Out</span>';
                     return (
-                        '<div class="v-cmd-item cmd-book-row" data-book=\'' + escapeAttr(JSON.stringify(b)) + '\'>' +
+                        '<div class="v-cmd-item cmd-book-row" data-book-id="' + b.id + '">' +
                             '<div class="d-flex align-items-center gap-2 text-truncate me-2">' +
                                 '<i class="bi bi-book text-muted"></i>' +
                                 '<div class="text-truncate">' +
@@ -192,7 +274,7 @@ document.addEventListener('DOMContentLoaded', function () {
                             '</div>' +
                             '<div class="d-flex align-items-center gap-2 flex-shrink-0">' +
                                 availBadge +
-                                '<span class="v-kbd">Inspect</span>' +
+                                '<span class="v-kbd">Read</span>' +
                             '</div>' +
                         '</div>'
                     );
@@ -200,14 +282,14 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 cmdResults.querySelectorAll('.cmd-book-row').forEach(function (row) {
                     row.addEventListener('click', function () {
-                        const bookData = JSON.parse(this.getAttribute('data-book'));
+                        const bid = this.getAttribute('data-book-id');
                         if (cmdModalInstance) cmdModalInstance.hide();
-                        openBookInspectModal(bookData);
+                        openBookPreviewById(bid, 'overview');
                     });
                 });
             })
             .catch(() => {
-                cmdResults.innerHTML = '<div class="text-center py-2 text-muted small">Quick catalog search unavailable offline.</div>';
+                cmdResults.innerHTML = '<div class="text-center py-2 text-muted small">Quick catalog search unavailable.</div>';
             });
     }
 
@@ -219,32 +301,26 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 7. Book Quick-Inspect Modal Triggers
+    // 8. Book Preview & Sample Reader Modal Triggers
     document.querySelectorAll('.js-inspect-book').forEach(function (btn) {
         btn.addEventListener('click', function (e) {
             e.preventDefault();
-            const bookData = {
-                title: this.getAttribute('data-title') || '',
-                author: this.getAttribute('data-author') || '',
-                isbn: this.getAttribute('data-isbn') || '',
-                category: this.getAttribute('data-category') || '',
-                shelf: this.getAttribute('data-shelf') || 'General',
-                available: parseInt(this.getAttribute('data-available') || '0', 10),
-                total: parseInt(this.getAttribute('data-total') || '1', 10),
-                description: this.getAttribute('data-description') || ''
-            };
-            openBookInspectModal(bookData);
+            const bookId = this.getAttribute('data-book-id');
+            const initialTab = this.getAttribute('data-initial-tab') || 'overview';
+            if (bookId) {
+                openBookPreviewById(bookId, initialTab);
+            }
         });
     });
 
-    // 8. Digital Library Pass QR Generation (if modal exists)
+    // 9. Student Digital Library Pass QR Generation
     const passQrContainer = document.getElementById('libraryPassQr');
     if (passQrContainer) {
         const seedStr = passQrContainer.getAttribute('data-qr-seed') || 'GRANTHIFY-STUDENT';
-        passQrContainer.innerHTML = generateDeterministicQrSvg(seedStr, 96);
+        passQrContainer.innerHTML = generateDeterministicQrSvg(seedStr, 108);
     }
 
-    // 9. Password Strength Live Analyzer (Registration / Change Password / Security page)
+    // 10. Password Strength Live Analyzer
     document.querySelectorAll('[data-pwd-strength]').forEach(function (input) {
         const meterId = input.getAttribute('data-pwd-strength');
         const meterEl = document.getElementById(meterId);
@@ -255,45 +331,96 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 
+let readerPages = [];
+let readerPageIndex = 0;
+
 /**
- * Open Book Inspect Modal with Shelf Locator, SVG QR Code, and 1-Click Citations
+ * Fetch and display Book Details, Table of Contents (Index), and Multi-Page Chapter 1 Sample
  */
-function openBookInspectModal(book) {
+function openBookPreviewById(bookId, initialTab) {
     const modalEl = document.getElementById('bookInspectModal');
     if (!modalEl || typeof bootstrap === 'undefined') return;
 
-    document.getElementById('inspectTitle').textContent = book.title;
-    document.getElementById('inspectAuthor').textContent = 'By ' + book.author;
-    document.getElementById('inspectCategory').textContent = book.category;
-    document.getElementById('inspectIsbn').textContent = book.isbn;
-    document.getElementById('inspectShelf').textContent = book.shelf || 'General';
-    document.getElementById('inspectDesc').textContent = book.description || 'No synopsis available for this volume.';
-    document.getElementById('inspectStockText').textContent = book.available + ' of ' + book.total + ' copies available';
+    fetch('/api/book/' + encodeURIComponent(bookId) + '/preview')
+        .then(r => r.json())
+        .then(book => {
+            if (book.error) return;
+            document.getElementById('inspectTitle').textContent = book.title;
+            document.getElementById('inspectAuthor').textContent = 'By ' + book.author;
+            document.getElementById('inspectCategory').textContent = book.category;
+            document.getElementById('inspectIsbn').textContent = book.isbn;
+            document.getElementById('inspectShelf').textContent = book.shelf || 'General';
+            document.getElementById('inspectDesc').textContent = book.description || 'No synopsis available.';
+            document.getElementById('inspectStockText').textContent = book.available + ' of ' + book.total + ' copies available';
 
-    const pct = book.total > 0 ? Math.round((book.available / book.total) * 100) : 0;
-    const bar = document.getElementById('inspectStockBar');
-    bar.style.width = pct + '%';
-    bar.style.backgroundColor = book.available > 0 ? '#10b981' : '#ef4444';
+            const pct = book.total > 0 ? Math.round((book.available / book.total) * 100) : 0;
+            const bar = document.getElementById('inspectStockBar');
+            bar.style.width = pct + '%';
+            bar.style.backgroundColor = book.available > 0 ? 'var(--v-green)' : 'var(--v-red)';
 
-    const qrBox = document.getElementById('inspectQrBox');
-    if (qrBox) {
-        qrBox.innerHTML = generateDeterministicQrSvg(book.isbn + '|' + book.shelf, 78);
-    }
+            // Populate Table of Contents (Index)
+            const tocEl = document.getElementById('inspectTocText');
+            if (tocEl) {
+                tocEl.textContent = book.toc || 'Index not provided.';
+            }
 
-    const ieeeBtn = document.getElementById('copyIeeeBtn');
-    const apaBtn = document.getElementById('copyApaBtn');
-    const ieeeCitation = `${book.author}, "${book.title}," ISBN: ${book.isbn}.`;
-    const apaCitation = `${book.author}. ${book.title}. (ISBN ${book.isbn}).`;
+            // Populate Chapter 1 Sample Pages
+            readerPages = (book.excerpt || 'Sample excerpt unavailable.').split('---PAGE---').map(p => p.trim()).filter(Boolean);
+            if (readerPages.length === 0) readerPages = ['No sample pages available.'];
+            readerPageIndex = 0;
+            renderReaderPage();
 
-    if (ieeeBtn) {
-        ieeeBtn.onclick = () => copyTextWithFeedback(ieeeCitation, ieeeBtn, 'Copy IEEE');
-    }
-    if (apaBtn) {
-        apaBtn.onclick = () => copyTextWithFeedback(apaCitation, apaBtn, 'Copy APA');
-    }
+            // External Free Source Preview Links
+            const openLibLink = document.getElementById('openLibPreviewLink');
+            const gBooksLink = document.getElementById('googleBooksPreviewLink');
+            if (openLibLink) openLibLink.href = book.openlibrary_url;
+            if (gBooksLink) gBooksLink.href = book.google_books_url;
 
-    bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            // Citation Copy Buttons
+            const ieeeBtn = document.getElementById('copyIeeeBtn');
+            const apaBtn = document.getElementById('copyApaBtn');
+            const ieeeCitation = `${book.author}, "${book.title}," ISBN: ${book.isbn}.`;
+            const apaCitation = `${book.author}. ${book.title}. (ISBN ${book.isbn}).`;
+
+            if (ieeeBtn) ieeeBtn.onclick = () => copyTextWithFeedback(ieeeCitation, ieeeBtn, 'Copy IEEE');
+            if (apaBtn) apaBtn.onclick = () => copyTextWithFeedback(apaCitation, apaBtn, 'Copy APA');
+
+            // Select initial tab
+            const tabTarget = initialTab === 'sample' ? '#tabReaderSample' : (initialTab === 'toc' ? '#tabReaderToc' : '#tabReaderOverview');
+            const tabBtn = document.querySelector(`[data-bs-target="${tabTarget}"]`);
+            if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
+
+            bootstrap.Modal.getOrCreateInstance(modalEl).show();
+        })
+        .catch(() => {});
 }
+
+function renderReaderPage() {
+    const contentEl = document.getElementById('readerPageContent');
+    const indicatorEl = document.getElementById('readerPageIndicator');
+    const prevBtn = document.getElementById('readerPrevPage');
+    const nextBtn = document.getElementById('readerNextPage');
+    if (!contentEl) return;
+
+    contentEl.textContent = readerPages[readerPageIndex] || '';
+    if (indicatorEl) indicatorEl.textContent = `Page ${readerPageIndex + 1} of ${readerPages.length}`;
+    if (prevBtn) prevBtn.disabled = readerPageIndex <= 0;
+    if (nextBtn) nextBtn.disabled = readerPageIndex >= readerPages.length - 1;
+}
+
+document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest('#readerPrevPage')) {
+        if (readerPageIndex > 0) {
+            readerPageIndex--;
+            renderReaderPage();
+        }
+    } else if (e.target && e.target.closest('#readerNextPage')) {
+        if (readerPageIndex < readerPages.length - 1) {
+            readerPageIndex++;
+            renderReaderPage();
+        }
+    }
+});
 
 function copyTextWithFeedback(text, btn, defaultLabel) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -305,7 +432,7 @@ function copyTextWithFeedback(text, btn, defaultLabel) {
 }
 
 /**
- * Generates a crisp deterministic SVG matrix QR-like badge from a seed string.
+ * Generates deterministic SVG QR code for the Student Desk Membership Pass.
  */
 function generateDeterministicQrSvg(seed, size) {
     let hash = 2166136261;
@@ -313,7 +440,7 @@ function generateDeterministicQrSvg(seed, size) {
         hash ^= seed.charCodeAt(i);
         hash = Math.imul(hash, 16777619);
     }
-    const grid = 11;
+    const grid = 13;
     const cell = size / grid;
     let rects = '';
     for (let r = 0; r < grid; r++) {
@@ -329,11 +456,11 @@ function generateDeterministicQrSvg(seed, size) {
                 filled = bit === 1;
             }
             if (filled) {
-                rects += `<rect x="${(c * cell).toFixed(1)}" y="${(r * cell).toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="#ededed"/>`;
+                rects += `<rect x="${(c * cell).toFixed(1)}" y="${(r * cell).toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="#111827"/>`;
             }
         }
     }
-    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" style="background:#0a0a0a;border-radius:4px;padding:3px;">${rects}</svg>`;
+    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" style="background:#ffffff;border-radius:6px;padding:4px;">${rects}</svg>`;
 }
 
 function updatePasswordStrengthMeter(pwd, el) {
@@ -345,7 +472,7 @@ function updatePasswordStrengthMeter(pwd, el) {
     if (/[^A-Za-z0-9]/.test(pwd)) score++;
 
     const labels = ['Too Weak', 'Weak', 'Fair', 'Policy Met', 'Strong', 'Hardened'];
-    const colors = ['#ef4444', '#ef4444', '#f59e0b', '#3b82f6', '#10b981', '#10b981'];
+    const colors = ['#ef4444', '#ef4444', '#eab308', '#3b82f6', '#22c55e', '#16a34a'];
     const pct = Math.min(100, (score / 5) * 100);
     el.innerHTML =
         '<div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.72rem;">' +
@@ -362,8 +489,4 @@ function escapeHtml(str) {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-}
-
-function escapeAttr(str) {
-    return String(str).replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }

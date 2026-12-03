@@ -16,10 +16,10 @@ with app.app_context():
         from app.utils import ensure_schema_columns
         db.create_all()
         ensure_schema_columns()
-        # If running on Vercel and database is empty, auto-seed demo data
+        # If running on Vercel and database is empty or needs catalog sync, auto-seed demo data
         if os.getenv('VERCEL'):
-            from app.models import User
-            if User.query.count() == 0:
+            from app.models import User, Book
+            if User.query.count() == 0 or Book.query.count() < 20:
                 from seed import seed_database
                 seed_database(app)
     except Exception as e:

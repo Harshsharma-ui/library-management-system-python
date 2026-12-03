@@ -430,15 +430,73 @@ def test_admin_csv_exports(client, seed_test_users):
 
 
 def test_demo_login_workflow(client, test_app):
-    """Verify 1-click sandbox demo login logs into pre-seeded accounts cleanly."""
+    """Verify student demo login works while admin demo login is disabled."""
     res_student = client.post('/auth/demo-login/student', follow_redirects=True)
     assert res_student.status_code == 200
     assert b'Account Usage' in res_student.data
 
     client.get('/auth/logout', follow_redirects=True)
 
+    # Admin demo must be disabled and must not authenticate
     res_admin = client.post('/auth/demo-login/admin', follow_redirects=True)
     assert res_admin.status_code == 200
-    assert b'System Usage' in res_admin.data
+    assert b'Demo access is available exclusively for the Student portal' in res_admin.data
+    assert client.get('/admin/dashboard').status_code == 302
+
+
+def test_registration_without_roll_number_requires_phone(client, test_app):
+    """Verify student registration does not require roll number, requires phone, and assigns member_code."""
+    # Missing phone should fail validation and stay on register page
+    res_missing_phone = client.post('/auth/register', data={
+        'username': 'no_phone_user',
+        'full_name': 'No Phone',
+        'email': 'nophone@example.edu',
+        'phone': '',
+        'password': 'ValidPass123!',
+        'confirm_password': 'ValidPass123!'
+    })
+    assert res_missing_phone.status_code == 200
+    assert User.query.filter_by(username='no_phone_user').first() is None
+
+    # Valid registration with phone and no roll number should succeed
+    res_ok = client.post('/auth/register', data={
+        'username': 'jordan_lee',
+        'full_name': 'Jordan Lee',
+        'email': 'jordan@example.edu',
+        'phone': '+1 5550192834',
+        'password': 'ValidPass123!',
+        'confirm_password': 'ValidPass123!'
+    }, follow_redirects=True)
+    assert res_ok.status_code == 200
+    user = User.query.filter_by(username='jordan_lee').first()
+    assert user is not None
+    assert user.roll_number is None
+    assert user.phone == '+1 5550192834'
+    assert user.member_code.startswith('MEM-')
+
+
+def test_book_preview_api_with_toc_and_excerpt(client, test_app):
+    """Verify book preview JSON API returns Table of Contents, Chapter 1 sample, and Open Library URL."""
+    book = Book(
+        title='Computer Networking: A Top-Down Approach (8th Edition)',
+        author='James F. Kurose, Keith W. Ross',
+        isbn='978-0136681557',
+        category='Networking',
+        total_copies=5,
+        available_copies=5,
+        shelf_location='NET-R1-S1',
+        table_of_contents='Chapter 1: Computer Networks and the Internet',
+        sample_excerpt='Page 1 Intro\n---PAGE---\nPage 2 Core'
+    )
+    db.session.add(book)
+    db.session.commit()
+
+    res = client.get(f'/api/book/{book.id}/preview')
+    assert res.status_code == 200
+    payload = res.get_json()
+    assert 'Chapter 1: Computer Networks and the Internet' in payload['toc']
+    assert '---PAGE---' in payload['excerpt']
+    assert payload['openlibrary_url'].endswith('9780136681557')
+
 
 

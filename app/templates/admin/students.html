@@ -20,9 +20,9 @@
         <table class="table custom-table table-hover" id="filterableTable">
             <thead>
                 <tr>
-                    <th>Roll No.</th>
+                    <th>Member ID</th>
                     <th>Student</th>
-                    <th>Email</th>
+                    <th>Contact</th>
                     <th>Loans</th>
                     <th>Fines</th>
                     <th>Account</th>
@@ -34,12 +34,17 @@
                 {% for item in students %}
                     {% set s = item.user %}
                     <tr>
-                        <td><span class="v-pill v-mono">{{ s.roll_number }}</span></td>
+                        <td><span class="v-pill v-mono">{{ s.member_code }}</span></td>
                         <td>
                             <div class="fw-semibold text-white">{{ s.full_name }}</div>
                             <div class="text-muted small v-mono">@{{ s.username }}</div>
                         </td>
-                        <td class="small text-muted">{{ s.email }}</td>
+                        <td class="small text-muted">
+                            <div>{{ s.email }}</div>
+                            {% if s.phone %}
+                                <div class="v-mono" style="font-size:0.74rem;">{{ s.phone }}</div>
+                            {% endif %}
+                        </td>
                         <td><span class="v-pill text-white">{{ item.active_loans }} books</span></td>
                         <td>
                             {% if item.unpaid_fines > 0 %}

@@ -55,14 +55,8 @@
                 <div class="min-w-0">
                     <a href="#"
                        class="fw-semibold text-white d-block text-truncate js-inspect-book"
-                       data-title="{{ book.title }}"
-                       data-author="{{ book.author }}"
-                       data-isbn="{{ book.isbn }}"
-                       data-category="{{ book.category }}"
-                       data-shelf="{{ book.shelf_location }}"
-                       data-available="{{ book.available_copies }}"
-                       data-total="{{ book.total_copies }}"
-                       data-description="{{ book.description }}">
+                       data-book-id="{{ book.id }}"
+                       data-initial-tab="overview">
                         {{ book.title }}
                     </a>
                     <div class="text-muted text-truncate" style="font-size:0.76rem;">
@@ -83,15 +77,9 @@
                 <button type="button"
                         class="btn-v-secondary py-1 px-2 js-inspect-book"
                         style="font-size:0.75rem;"
-                        data-title="{{ book.title }}"
-                        data-author="{{ book.author }}"
-                        data-isbn="{{ book.isbn }}"
-                        data-category="{{ book.category }}"
-                        data-shelf="{{ book.shelf_location }}"
-                        data-available="{{ book.available_copies }}"
-                        data-total="{{ book.total_copies }}"
-                        data-description="{{ book.description }}">
-                    <i class="bi bi-qr-code"></i> Inspect
+                        data-book-id="{{ book.id }}"
+                        data-initial-tab="sample">
+                    <i class="bi bi-book-half"></i> Preview
                 </button>
 
                 {% if current_user.is_authenticated and current_user.role == 'student' %}
@@ -164,15 +152,10 @@
                     <div class="d-flex gap-2 pt-2 border-top" style="border-color:var(--v-border)!important;">
                         <button type="button"
                                 class="btn-v-secondary js-inspect-book"
-                                data-title="{{ book.title }}"
-                                data-author="{{ book.author }}"
-                                data-isbn="{{ book.isbn }}"
-                                data-category="{{ book.category }}"
-                                data-shelf="{{ book.shelf_location }}"
-                                data-available="{{ book.available_copies }}"
-                                data-total="{{ book.total_copies }}"
-                                data-description="{{ book.description }}">
-                            <i class="bi bi-qr-code"></i>
+                                title="Read Index & Chapter 1 Sample"
+                                data-book-id="{{ book.id }}"
+                                data-initial-tab="sample">
+                            <i class="bi bi-book-half"></i>
                         </button>
 
                         {% if current_user.is_authenticated and current_user.role == 'student' %}
