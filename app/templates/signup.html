@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Create Account - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Sign Up{% endblock %}
+
+{% block content %}
+<div class="auth-container" style="max-width: 540px;">
+    <div class="v-card">
+        <div class="v-card-body p-4">
+            <div class="mb-4">
+                <div class="d-inline-flex align-items-center gap-2 mb-2">
+                    <span class="v-pill">Starts Empty (₹0)</span>
+                    <span class="v-pill">PBKDF2-SHA256</span>
+                </div>
+                <h1 class="v-page-title">Create Your Personal Account</h1>
+                <p class="v-page-subtitle">Your workspace starts clean and private — no pre-loaded stranger data.</p>
+            </div>
+
+            <form method="POST" action="{{ url_for('finance.signup') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="full_name" class="form-label">Full Name *</label>
+                        <input type="text" id="full_name" name="full_name" class="form-control"
+                               value="{{ form_data.get('full_name', '') }}" placeholder="e.g. Rohan Verma" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="username" class="form-label">Username *</label>
+                        <input type="text" id="username" name="username" class="form-control"
+                               value="{{ form_data.get('username', '') }}" placeholder="e.g. rohan_v" required>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="email" class="form-label">Email Address *</label>
+                        <input type="email" id="email" name="email" class="form-control"
+                               value="{{ form_data.get('email', '') }}" placeholder="you@example.com" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="regPassword" class="form-label">Password *</label>
+                        <div class="input-group">
+                            <input type="password" id="regPassword" name="password" class="form-control"
+                                   data-pwd-strength="regStrengthMeter" placeholder="At least 8 chars" required>
+                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="regPassword" aria-label="Toggle password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="confirmPassword" class="form-label">Confirm Password *</label>
+                        <div class="input-group">
+                            <input type="password" id="confirmPassword" name="confirm_password" class="form-control"
+                                   placeholder="Repeat password" required>
+                            <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="confirmPassword" aria-label="Toggle confirm password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <div id="regStrengthMeter" class="p-2 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                            <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.72rem;">
+                                <span class="text-muted">Password Strength</span>
+                                <span class="text-muted" data-strength-label>Min 8 chars, upper, lower &amp; digit</span>
+                            </div>
+                            <div class="v-progress"><div class="v-progress-bar" style="width:0%;"></div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-v-primary py-2 w-100 mt-4">
+                    <i class="bi bi-person-check"></i> Create Account &amp; Open Dashboard
+                </button>
+            </form>
+
+            <div class="text-center small mt-4 pt-3 border-top" style="border-color:var(--v-border)!important;">
+                <span class="text-muted">Already have an account?</span>
+                <a href="{{ url_for('finance.login') }}" class="text-white fw-medium ms-1">Sign in here &rarr;</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

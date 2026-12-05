@@ -1,0 +1,333 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Monthly Budget &amp; Savings Advisor{% endblock %}
+{% block topbar_context %}Dashboard ({{ active_month }}){% endblock %}
+
+{% block content %}
+<!-- Hero Strip with Month Switcher -->
+<section class="g-hero-banner">
+    <div class="row align-items-center g-3">
+        <div class="col-lg-7">
+            <div class="d-inline-flex flex-wrap align-items-center gap-2 mb-2">
+                {% if current_account.is_demo %}
+                    <span class="badge badge-warning">Sample Demo Mode</span>
+                {% else %}
+                    <span class="badge badge-healthy">Personal Budget</span>
+                {% endif %}
+                <span class="v-pill">No Bank Credentials</span>
+            </div>
+            <h1 class="v-page-title fs-3 mb-1">
+                {% if current_account.is_demo %}
+                    Sample Budget Dashboard
+                {% else %}
+                    {{ current_account.full_name }}'s Money Overview
+                {% endif %}
+            </h1>
+            <p class="v-page-subtitle mb-0">
+                See how much money came in, how much you spent, and how much of your monthly budget is left.
+            </p>
+        </div>
+        <div class="col-lg-5 d-flex flex-wrap justify-content-lg-end align-items-center gap-2">
+            <form method="GET" action="{{ url_for('finance.dashboard') }}" class="d-flex align-items-center gap-2">
+                <label for="monthSelect" class="small text-muted mb-0">Month:</label>
+                <select id="monthSelect" name="month" class="form-select form-select-sm" style="width:130px;" onchange="this.form.submit()">
+                    {% for m in months %}
+                        <option value="{{ m }}" {% if m == active_month %}selected{% endif %}>{{ m }}</option>
+                    {% endfor %}
+                </select>
+            </form>
+            <a href="{{ url_for('finance.add_income') }}" class="btn-v-secondary">+ Add Income</a>
+            <a href="{{ url_for('finance.add_expense') }}" class="btn-v-primary">+ Add Expense</a>
+        </div>
+    </div>
+</section>
+
+{% if is_empty_workspace %}
+<!-- Friendly Quick-Start Guide for New / Empty Workspaces -->
+<div class="v-card mb-4">
+    <div class="v-card-header">
+        <h2 class="v-section-title"><i class="bi bi-compass me-2"></i>Welcome! Start in 3 Simple Steps</h2>
+        <span class="badge badge-healthy">Fresh Workspace (₹0)</span>
+    </div>
+    <div class="v-card-body">
+        <p class="text-muted small mb-3">
+            Your workspace starts completely clean. Follow these steps to begin, or load our sample data if you want to see a filled example first.
+        </p>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="p-3 rounded h-100" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="v-step-num">1</span>
+                        <span class="fw-semibold text-white small">Add Income</span>
+                    </div>
+                    <p class="text-muted small mb-3">Record your salary, stipend, or allowance for this month.</p>
+                    <a href="{{ url_for('finance.add_income') }}" class="btn-v-secondary w-100">+ Add Income</a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded h-100" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="v-step-num">2</span>
+                        <span class="fw-semibold text-white small">Set Monthly Limit</span>
+                    </div>
+                    <p class="text-muted small mb-3">Pick the total amount you want to stay under this month.</p>
+                    <a href="{{ url_for('finance.monthly_budget', month=active_month) }}" class="btn-v-secondary w-100">Set Budget Cap</a>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="p-3 rounded h-100" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <span class="v-step-num">3</span>
+                        <span class="fw-semibold text-white small">Or Preview Example</span>
+                    </div>
+                    <p class="text-muted small mb-3">Load sample entries to see charts, alerts, and reports immediately.</p>
+                    <form method="POST" action="{{ url_for('finance.reset_sample') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-v-primary w-100">Load Sample Data</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 4 Clear, Beginner-Friendly KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">Money In ({{ active_month }})</div>
+            <div class="stat-number text-success">₹{{ "{:,.0f}".format(summary.total_income) }}</div>
+            <div class="text-muted small mt-2">{{ summary.income_count }} income entries</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">Money Out ({{ active_month }})</div>
+            <div class="stat-number text-danger">₹{{ "{:,.0f}".format(summary.total_expenses) }}</div>
+            <div class="text-muted small mt-2">{{ summary.expense_count }} expense entries</div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">Net Savings (In &minus; Out)</div>
+            <div class="stat-number {% if summary.balance >= 0 %}text-white{% else %}text-danger{% endif %}">
+                ₹{{ "{:,.0f}".format(summary.balance) }}
+            </div>
+            <div class="mt-2">
+                <span class="badge {% if summary.savings_rate >= 20 %}badge-healthy{% elif summary.savings_rate >= 10 %}badge-warning{% else %}badge-exceeded{% endif %}">
+                    {{ summary.savings_rate }}% Saved
+                </span>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">Monthly Budget Left</div>
+            {% if summary.budget_configured %}
+                <div class="stat-number {% if summary.budget_remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                    {% if summary.budget_remaining >= 0 %}
+                        ₹{{ "{:,.0f}".format(summary.budget_remaining) }}
+                    {% else %}
+                        -₹{{ "{:,.0f}".format(-summary.budget_remaining) }}
+                    {% endif %}
+                </div>
+                <div class="text-muted small mt-2">
+                    Budget cap: <span class="v-mono text-white">₹{{ "{:,.0f}".format(summary.overall_limit) }}</span>
+                </div>
+            {% else %}
+                <div class="stat-number text-muted" style="font-size:1.25rem;">Not Set</div>
+                <div class="mt-2">
+                    <a href="{{ url_for('finance.monthly_budget', month=active_month) }}" class="small text-success fw-medium">Set monthly limit &rarr;</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Budget Warnings + Savings Advisor Row -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title"><i class="bi bi-exclamation-triangle me-2"></i>Spending Limit Status</h2>
+                <a href="{{ url_for('finance.monthly_budget', month=active_month) }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Set / Change Budget</a>
+            </div>
+            <div class="v-card-body">
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Monthly Budget Used</span>
+                        <span class="v-mono text-white fw-semibold">
+                            {% if summary.budget_configured %}{{ summary.budget_used_pct }}% (₹{{ "{:,.0f}".format(summary.total_expenses) }} / ₹{{ "{:,.0f}".format(summary.overall_limit) }}){% else %}No cap set yet{% endif %}
+                        </span>
+                    </div>
+                    <div class="v-progress">
+                        <div class="v-progress-bar" style="width:{{ [summary.budget_used_pct, 100]|min if summary.budget_configured else 0 }}%;background:{% if summary.budget_status == 'exceeded' %}var(--v-red){% elif summary.budget_status == 'warning' %}var(--v-amber){% else %}var(--v-green){% endif %};"></div>
+                    </div>
+                </div>
+
+                {% for w in warnings %}
+                    <div class="alert alert-{{ w.level }} py-2 px-3 mb-2">
+                        <div class="fw-semibold">{{ w.title }}</div>
+                        <div class="small">{{ w.message }}</div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-success py-2 px-3 mb-0">
+                        <i class="bi bi-check-circle me-1"></i> Everything looks good — no overspending warnings right now!
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title"><i class="bi bi-lightbulb me-2"></i>Savings Tips</h2>
+                <a href="{{ url_for('finance.reports', month=active_month) }}" class="btn-v-ghost py-1 px-2" style="font-size:0.74rem;">Full Report &rarr;</a>
+            </div>
+            <div class="v-card-body d-flex flex-column gap-2">
+                {% for tip in advice_list %}
+                    <div class="p-3 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                        <span class="badge {% if tip.tone == 'success' %}badge-healthy{% elif tip.tone == 'danger' %}badge-exceeded{% elif tip.tone == 'warning' %}badge-warning{% else %}v-pill text-white{% endif %} mb-1">
+                            {{ tip.tag }}
+                        </span>
+                        <div class="small text-white">{{ tip.text }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Spending Chart & Table -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Where Your Money Went</h2>
+                <a href="{{ url_for('finance.export_category_csv', month=active_month) }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">
+                    <i class="bi bi-download"></i> CSV
+                </a>
+            </div>
+            <div class="v-card-body" style="height: 300px;">
+                {% if chart_cats or summary.budget_configured %}
+                    <canvas id="categorySpendChart"
+                            data-labels='{{ category_breakdown|map(attribute="category")|list|tojson }}'
+                            data-spent='{{ category_breakdown|map(attribute="spent")|list|tojson }}'
+                            data-budgets='{{ category_breakdown|map(attribute="budget")|list|tojson }}'></canvas>
+                {% else %}
+                    <div class="h-100 d-flex flex-column align-items-center justify-content-center text-center text-muted small">
+                        <i class="bi bi-bar-chart fs-2 mb-2"></i>
+                        <div>Add an expense or set category caps to see your spending chart here.</div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Spending by Category</h2>
+                <span class="v-pill">{{ active_month }}</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Spent</th>
+                            <th>Limit</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in category_breakdown %}
+                            <tr>
+                                <td>
+                                    <i class="bi {{ row.icon }} me-1 text-muted"></i>
+                                    <span class="fw-medium text-white">{{ row.category }}</span>
+                                </td>
+                                <td class="v-mono">₹{{ "{:,.0f}".format(row.spent) }}</td>
+                                <td class="v-mono text-muted">₹{{ "{:,.0f}".format(row.budget) }}</td>
+                                <td>
+                                    <span class="badge {% if row.status == 'exceeded' %}badge-exceeded{% elif row.status == 'warning' %}badge-warning{% else %}badge-healthy{% endif %}">
+                                        {{ row.pct }}%
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Monthly Comparison & Recent Transactions -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Month-by-Month Summary</h2>
+                <a href="{{ url_for('finance.export_monthly_csv') }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">
+                    <i class="bi bi-download"></i> CSV
+                </a>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Income</th>
+                            <th>Expenses</th>
+                            <th>Savings</th>
+                            <th>Saved</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in comparison_rows %}
+                            <tr>
+                                <td class="v-mono fw-semibold text-white">
+                                    <a href="{{ url_for('finance.dashboard', month=m.month) }}">{{ m.month }}</a>
+                                </td>
+                                <td class="v-mono text-success">₹{{ "{:,.0f}".format(m.income) }}</td>
+                                <td class="v-mono text-danger">₹{{ "{:,.0f}".format(m.expense) }}</td>
+                                <td class="v-mono text-white">₹{{ "{:,.0f}".format(m.savings) }}</td>
+                                <td><span class="v-pill">{{ m.savings_rate }}%</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Recent Entries ({{ active_month }})</h2>
+                <a href="{{ url_for('finance.export_transactions_csv') }}" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">
+                    <i class="bi bi-download"></i> All CSV
+                </a>
+            </div>
+            <div class="v-list-container border-0 rounded-0">
+                {% for tx in recent_transactions %}
+                    <div class="v-list-row py-2">
+                        <div class="min-w-0">
+                            <div class="fw-medium text-white text-truncate">{{ tx.title }}</div>
+                            <div class="text-muted small">{{ tx.category }} &bull; <span class="v-mono">{{ tx.date }}</span></div>
+                        </div>
+                        <span class="v-mono fw-semibold {% if tx.tx_type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                            {% if tx.tx_type == 'income' %}+{% else %}-{% endif %}₹{{ "{:,.0f}".format(tx.amount) }}
+                        </span>
+                    </div>
+                {% else %}
+                    <div class="p-4 text-center text-muted small">No entries recorded for {{ active_month }} yet.</div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

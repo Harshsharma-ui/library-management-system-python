@@ -1,0 +1,87 @@
+{
+  "categories": [
+    {"name": "Salary & Stipend", "type": "income", "default_limit": 0, "icon": "bi-cash-stack"},
+    {"name": "Freelance & Projects", "type": "income", "default_limit": 0, "icon": "bi-laptop"},
+    {"name": "Scholarship & Allowance", "type": "income", "default_limit": 0, "icon": "bi-award"},
+    {"name": "Other Income", "type": "income", "default_limit": 0, "icon": "bi-plus-circle"},
+    {"name": "Housing & Rent", "type": "expense", "default_limit": 12000, "icon": "bi-house-door"},
+    {"name": "Food & Dining", "type": "expense", "default_limit": 6500, "icon": "bi-cup-hot"},
+    {"name": "Transport & Fuel", "type": "expense", "default_limit": 3000, "icon": "bi-bus-front"},
+    {"name": "Utilities & Internet", "type": "expense", "default_limit": 2500, "icon": "bi-lightning-charge"},
+    {"name": "Education & Books", "type": "expense", "default_limit": 3500, "icon": "bi-book"},
+    {"name": "Entertainment & Subscriptions", "type": "expense", "default_limit": 2000, "icon": "bi-film"},
+    {"name": "Healthcare & Fitness", "type": "expense", "default_limit": 2000, "icon": "bi-heart-pulse"},
+    {"name": "Shopping & Essentials", "type": "expense", "default_limit": 3000, "icon": "bi-bag"}
+  ],
+  "budgets": {
+    "2026-10": {
+      "overall_limit": 32000,
+      "categories": {
+        "Housing & Rent": 12000,
+        "Food & Dining": 6500,
+        "Transport & Fuel": 3000,
+        "Utilities & Internet": 2500,
+        "Education & Books": 3500,
+        "Entertainment & Subscriptions": 2000,
+        "Healthcare & Fitness": 1500,
+        "Shopping & Essentials": 2500
+      }
+    },
+    "2026-11": {
+      "overall_limit": 33000,
+      "categories": {
+        "Housing & Rent": 12000,
+        "Food & Dining": 6500,
+        "Transport & Fuel": 3000,
+        "Utilities & Internet": 2500,
+        "Education & Books": 3500,
+        "Entertainment & Subscriptions": 2000,
+        "Healthcare & Fitness": 2000,
+        "Shopping & Essentials": 3000
+      }
+    },
+    "2026-12": {
+      "overall_limit": 34000,
+      "categories": {
+        "Housing & Rent": 12000,
+        "Food & Dining": 6500,
+        "Transport & Fuel": 3000,
+        "Utilities & Internet": 2500,
+        "Education & Books": 3500,
+        "Entertainment & Subscriptions": 2000,
+        "Healthcare & Fitness": 2000,
+        "Shopping & Essentials": 3000
+      }
+    }
+  },
+  "transactions": [
+    {"id": 1, "tx_type": "income", "title": "Monthly Internship Stipend", "amount": 35000.0, "category": "Salary & Stipend", "date": "2026-10-02", "payment_mode": "Direct Credit (Sample)", "notes": "October stipend"},
+    {"id": 2, "tx_type": "income", "title": "Web Design Micro-Project", "amount": 6500.0, "category": "Freelance & Projects", "date": "2026-10-14", "payment_mode": "UPI (Sample)", "notes": "Landing page work"},
+    {"id": 3, "tx_type": "expense", "title": "Hostel / Apartment Rent", "amount": 11500.0, "category": "Housing & Rent", "date": "2026-10-03", "payment_mode": "UPI (Sample)", "notes": "October rent"},
+    {"id": 4, "tx_type": "expense", "title": "Groceries & Mess Meals", "amount": 5400.0, "category": "Food & Dining", "date": "2026-10-11", "payment_mode": "UPI (Sample)", "notes": "Monthly meals"},
+    {"id": 5, "tx_type": "expense", "title": "Metro & Bus Pass", "amount": 2200.0, "category": "Transport & Fuel", "date": "2026-10-06", "payment_mode": "Cash", "notes": "Campus commute"},
+    {"id": 6, "tx_type": "expense", "title": "Fiber Broadband & Mobile", "amount": 1950.0, "category": "Utilities & Internet", "date": "2026-10-12", "payment_mode": "UPI (Sample)", "notes": "Monthly plan"},
+    {"id": 7, "tx_type": "expense", "title": "Python Data Science Textbook", "amount": 2400.0, "category": "Education & Books", "date": "2026-10-18", "payment_mode": "Cash", "notes": "Reference material"},
+    {"id": 8, "tx_type": "expense", "title": "Streaming & Weekend Outing", "amount": 1800.0, "category": "Entertainment & Subscriptions", "date": "2026-10-25", "payment_mode": "UPI (Sample)", "notes": "Movies and music"},
+
+    {"id": 9, "tx_type": "income", "title": "Monthly Internship Stipend", "amount": 35000.0, "category": "Salary & Stipend", "date": "2026-11-02", "payment_mode": "Direct Credit (Sample)", "notes": "November stipend"},
+    {"id": 10, "tx_type": "income", "title": "Merit Scholarship Disbursement", "amount": 8000.0, "category": "Scholarship & Allowance", "date": "2026-11-10", "payment_mode": "Direct Credit (Sample)", "notes": "Semester award"},
+    {"id": 11, "tx_type": "expense", "title": "Hostel / Apartment Rent", "amount": 11500.0, "category": "Housing & Rent", "date": "2026-11-03", "payment_mode": "UPI (Sample)", "notes": "November rent"},
+    {"id": 12, "tx_type": "expense", "title": "Groceries, Cafes & Mess", "amount": 6850.0, "category": "Food & Dining", "date": "2026-11-15", "payment_mode": "UPI (Sample)", "notes": "Slightly over food cap"},
+    {"id": 13, "tx_type": "expense", "title": "Cab & Fuel Expenses", "amount": 2650.0, "category": "Transport & Fuel", "date": "2026-11-19", "payment_mode": "Cash", "notes": "Hackathon travel"},
+    {"id": 14, "tx_type": "expense", "title": "Electricity & Wi-Fi Bill", "amount": 2350.0, "category": "Utilities & Internet", "date": "2026-11-09", "payment_mode": "UPI (Sample)", "notes": "Monthly utilities"},
+    {"id": 15, "tx_type": "expense", "title": "Certification Exam Prep", "amount": 3100.0, "category": "Education & Books", "date": "2026-11-21", "payment_mode": "UPI (Sample)", "notes": "Lab voucher"},
+    {"id": 16, "tx_type": "expense", "title": "Winter Jacket & Supplies", "amount": 3250.0, "category": "Shopping & Essentials", "date": "2026-11-24", "payment_mode": "Cash", "notes": "Seasonal essentials"},
+
+    {"id": 17, "tx_type": "income", "title": "Monthly Internship Stipend", "amount": 38000.0, "category": "Salary & Stipend", "date": "2026-12-01", "payment_mode": "Direct Credit (Sample)", "notes": "December stipend"},
+    {"id": 18, "tx_type": "income", "title": "UI Prototype Freelance Bonus", "amount": 7500.0, "category": "Freelance & Projects", "date": "2026-12-03", "payment_mode": "UPI (Sample)", "notes": "Client project"},
+    {"id": 19, "tx_type": "expense", "title": "Hostel / Apartment Rent", "amount": 12000.0, "category": "Housing & Rent", "date": "2026-12-01", "payment_mode": "UPI (Sample)", "notes": "December rent"},
+    {"id": 20, "tx_type": "expense", "title": "Weekly Groceries & Dining", "amount": 5800.0, "category": "Food & Dining", "date": "2026-12-02", "payment_mode": "UPI (Sample)", "notes": "Meals & tiffin"},
+    {"id": 21, "tx_type": "expense", "title": "Metro Card & Fuel", "amount": 2550.0, "category": "Transport & Fuel", "date": "2026-12-02", "payment_mode": "Cash", "notes": "Daily travel"},
+    {"id": 22, "tx_type": "expense", "title": "Internet & Phone Recharge", "amount": 1900.0, "category": "Utilities & Internet", "date": "2026-12-03", "payment_mode": "UPI (Sample)", "notes": "Monthly plan"},
+    {"id": 23, "tx_type": "expense", "title": "Academic Project Printing & Books", "amount": 1850.0, "category": "Education & Books", "date": "2026-12-03", "payment_mode": "Cash", "notes": "Semester prep"},
+    {"id": 24, "tx_type": "expense", "title": "Concert & OTT Renewal", "amount": 2300.0, "category": "Entertainment & Subscriptions", "date": "2026-12-04", "payment_mode": "UPI (Sample)", "notes": "Over 2000 cap warning"},
+    {"id": 25, "tx_type": "expense", "title": "Gym & Health Checkup", "amount": 1400.0, "category": "Healthcare & Fitness", "date": "2026-12-04", "payment_mode": "Cash", "notes": "Fitness pass"},
+    {"id": 26, "tx_type": "expense", "title": "Backpack & Stationery", "amount": 1650.0, "category": "Shopping & Essentials", "date": "2026-12-04", "payment_mode": "UPI (Sample)", "notes": "Daily gear"}
+  ]
+}

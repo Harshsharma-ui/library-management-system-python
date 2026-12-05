@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+
+{% block title %}Add Income - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Add Income{% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Add &amp; Track Income</h1>
+        <p class="v-page-subtitle">Record monthly salary, stipend, freelance earnings, or scholarship credits.</p>
+    </div>
+    <form method="GET" action="{{ url_for('finance.add_income') }}" class="d-flex align-items-center gap-2">
+        <select name="month" class="form-select form-select-sm" style="width:145px;" onchange="this.form.submit()">
+            <option value="">All Months</option>
+            {% for m in months %}
+                <option value="{{ m }}" {% if m == active_month %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Add Income Form -->
+    <div class="col-lg-4">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">New Income Entry</h2>
+                <span class="badge badge-healthy">+ Credit</span>
+            </div>
+            <div class="v-card-body">
+                <form method="POST" action="{{ url_for('finance.add_income') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+                    <div class="mb-3">
+                        <label for="title" class="form-label">Income Source / Title *</label>
+                        <input type="text" id="title" name="title" class="form-control" placeholder="e.g. Monthly Stipend" required>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label for="amount" class="form-label">Amount (₹) *</label>
+                            <input type="number" step="0.01" min="0.01" id="amount" name="amount" class="form-control v-mono" placeholder="e.g. 25000" required>
+                        </div>
+                        <div class="col-6">
+                            <label for="date" class="form-label">Date *</label>
+                            <input type="date" id="date" name="date" class="form-control" value="{{ today_str }}" required>
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="category" class="form-label">Income Category *</label>
+                        <select id="category" name="category" class="form-select" required>
+                            {% for cat in categories %}
+                                <option value="{{ cat.name }}">{{ cat.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="payment_mode" class="form-label">Receipt Mode</label>
+                        <select id="payment_mode" name="payment_mode" class="form-select">
+                            <option value="Direct Credit (Sample)">Direct Credit (Sample)</option>
+                            <option value="UPI (Sample)">UPI (Sample)</option>
+                            <option value="Cash">Cash</option>
+                            <option value="Scholarship Portal">Scholarship Portal</option>
+                        </select>
+                        <div class="text-muted mt-1" style="font-size:0.72rem;">Do not enter bank account numbers or credentials.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="notes" class="form-label">Notes (Optional)</label>
+                        <input type="text" id="notes" name="notes" class="form-control" placeholder="Short note...">
+                    </div>
+
+                    <button type="submit" class="btn-v-primary w-100 py-2">
+                        <i class="bi bi-plus-circle"></i> Save Income
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Income History Table -->
+    <div class="col-lg-8">
+        <div class="v-card">
+            <div class="v-card-header flex-wrap gap-2">
+                <div>
+                    <h2 class="v-section-title">Income Ledger ({{ income_rows|length }})</h2>
+                    <div class="text-success small fw-semibold v-mono">Total Shown: ₹{{ "{:,.2f}".format(total_shown) }}</div>
+                </div>
+                <div class="v-search-wrap" style="max-width: 230px;">
+                    <i class="bi bi-search v-search-icon"></i>
+                    <input type="text" id="liveTableSearch" placeholder="Filter income...">
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover" id="filterableTable">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Source</th>
+                            <th>Category</th>
+                            <th>Amount</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tx in income_rows %}
+                            <tr>
+                                <td class="v-mono small text-muted">{{ tx.date }}</td>
+                                <td>
+                                    <div class="fw-semibold text-white">{{ tx.title }}</div>
+                                    <div class="text-muted small">{{ tx.payment_mode }}{% if tx.notes %} &bull; {{ tx.notes }}{% endif %}</div>
+                                </td>
+                                <td><span class="v-pill">{{ tx.category }}</span></td>
+                                <td class="v-mono fw-semibold text-success">+₹{{ "{:,.2f}".format(tx.amount) }}</td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ url_for('finance.delete_transaction', tx_id=tx.id) }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="next" value="{{ url_for('finance.add_income', month=active_month) }}">
+                                        <button type="submit" class="btn-v-danger py-1 px-2" title="Delete entry"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5" class="text-center py-4 text-muted">No income entries found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

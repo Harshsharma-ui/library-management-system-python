@@ -1,0 +1,142 @@
+{% extends "base.html" %}
+
+{% block title %}Reports &amp; CSV Export - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Reports ({{ active_month }}){% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Financial Reports &amp; CSV Export</h1>
+        <p class="v-page-subtitle">DataFrame-powered category breakdown, month-over-month trends, and downloadable CSV reports.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <form method="GET" action="{{ url_for('finance.reports') }}">
+            <select name="month" class="form-select form-select-sm" style="width:130px;" onchange="this.form.submit()">
+                {% for m in months %}
+                    <option value="{{ m }}" {% if m == active_month %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        <a href="{{ url_for('finance.export_transactions_csv') }}" class="btn-v-primary">
+            <i class="bi bi-download"></i> All Transactions CSV
+        </a>
+        <a href="{{ url_for('finance.export_category_csv', month=active_month) }}" class="btn-v-secondary">
+            <i class="bi bi-file-earmark-spreadsheet"></i> Category CSV
+        </a>
+        <a href="{{ url_for('finance.export_monthly_csv') }}" class="btn-v-secondary">
+            <i class="bi bi-calendar3"></i> Monthly CSV
+        </a>
+    </div>
+</div>
+
+<!-- Monthly Comparison Chart & Table -->
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Month-over-Month Trend Chart</h2>
+            </div>
+            <div class="v-card-body" style="height:310px;">
+                <canvas id="monthlyComparisonChart"
+                        data-months='{{ comparison_rows|map(attribute="month")|list|tojson }}'
+                        data-income='{{ comparison_rows|map(attribute="income")|list|tojson }}'
+                        data-expense='{{ comparison_rows|map(attribute="expense")|list|tojson }}'
+                        data-savings='{{ comparison_rows|map(attribute="savings")|list|tojson }}'></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Monthly Comparison Summary</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Month</th>
+                            <th>Income</th>
+                            <th>Expense</th>
+                            <th>Budget</th>
+                            <th>Savings</th>
+                            <th>Rate</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in comparison_rows %}
+                            <tr>
+                                <td class="v-mono fw-semibold text-white">{{ m.month }}</td>
+                                <td class="v-mono text-success">₹{{ "{:,.0f}".format(m.income) }}</td>
+                                <td class="v-mono text-danger">₹{{ "{:,.0f}".format(m.expense) }}</td>
+                                <td class="v-mono text-muted">₹{{ "{:,.0f}".format(m.budget_limit) }}</td>
+                                <td class="v-mono text-white">₹{{ "{:,.0f}".format(m.savings) }}</td>
+                                <td><span class="v-pill">{{ m.savings_rate }}%</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Category Spending Full Report & Savings Advice -->
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Category-Wise Spending Report ({{ active_month }})</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Actual Spend</th>
+                            <th>Monthly Cap</th>
+                            <th>Remaining</th>
+                            <th>Utilization</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in category_breakdown %}
+                            <tr>
+                                <td class="fw-medium text-white">{{ row.category }}</td>
+                                <td class="v-mono">₹{{ "{:,.0f}".format(row.spent) }}</td>
+                                <td class="v-mono text-muted">₹{{ "{:,.0f}".format(row.budget) }}</td>
+                                <td class="v-mono {% if row.remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                                    ₹{{ "{:,.0f}".format(row.remaining) }}
+                                </td>
+                                <td>
+                                    <span class="badge {% if row.status == 'exceeded' %}badge-exceeded{% elif row.status == 'warning' %}badge-warning{% else %}badge-healthy{% endif %}">
+                                        {{ row.pct }}% ({{ row.status|capitalize }})
+                                    </span>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Advisor Recommendations ({{ active_month }})</h2>
+            </div>
+            <div class="v-card-body d-flex flex-column gap-2">
+                {% for tip in advice_list %}
+                    <div class="p-3 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                        <span class="badge {% if tip.tone == 'success' %}badge-healthy{% elif tip.tone == 'danger' %}badge-exceeded{% elif tip.tone == 'warning' %}badge-warning{% else %}v-pill text-white{% endif %} mb-1">
+                            {{ tip.tag }}
+                        </span>
+                        <div class="small text-white">{{ tip.text }}</div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

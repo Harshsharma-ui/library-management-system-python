@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}Sample Data &amp; Guide - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Sample Data &amp; Guide{% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">How It Works &amp; Sample Data Preview</h1>
+        <p class="v-page-subtitle">See a realistic example of monthly income, expenses, and budget caps before entering your own numbers.</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if current_account.is_authenticated %}
+            <form method="POST" action="{{ url_for('finance.reset_sample') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-v-primary">
+                    <i class="bi bi-magic"></i> Load Sample Data into My Workspace
+                </button>
+            </form>
+            <form method="POST" action="{{ url_for('finance.clear_workspace') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-v-secondary">
+                    <i class="bi bi-eraser"></i> Start Fresh (Clear Data)
+                </button>
+            </form>
+        {% else %}
+            <form method="POST" action="{{ url_for('finance.demo_login') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn-v-primary">
+                    <i class="bi bi-play-fill"></i> Launch Interactive Sample Demo
+                </button>
+            </form>
+            <a href="{{ url_for('finance.signup') }}" class="btn-v-secondary">Create Clean Account</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Simple 3-Step Walkthrough -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="v-step-num">1</span>
+                <span class="fw-semibold text-white">Money In (Income)</span>
+            </div>
+            <p class="text-muted small mb-0">
+                Open <strong>Add Income</strong> and record your monthly salary, stipend, or allowance (e.g., ₹38,000 stipend + ₹7,500 freelance = ₹45,500).
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="v-step-num">2</span>
+                <span class="fw-semibold text-white">Spending Cap (Budget)</span>
+            </div>
+            <p class="text-muted small mb-0">
+                Open <strong>Set Monthly Budget</strong> and pick your limit (e.g., ₹34,000 or ₹80,000). The tracker shows how much budget you have left to spend.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="v-step-num">3</span>
+                <span class="fw-semibold text-white">Money Out (Expenses)</span>
+            </div>
+            <p class="text-muted small mb-0">
+                Log rent, groceries, travel, or bills in <strong>Add Expense</strong>. Categories hitting 75%+ or 100%+ automatically trigger clear warnings.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Sample Snapshot KPIs -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Sample Dec Income</div>
+            <div class="stat-number text-success">₹{{ "{:,.0f}".format(dec_income) }}</div>
+            <div class="text-muted small mt-1">Internship stipend + project bonus</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Sample Dec Expenses</div>
+            <div class="stat-number text-danger">₹{{ "{:,.0f}".format(dec_expense) }}</div>
+            <div class="text-muted small mt-1">Across 8 everyday categories</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <div class="stat-label">Sample Budget Limit</div>
+            <div class="stat-number">₹{{ "{:,.0f}".format(dec_cap) }}</div>
+            <div class="text-muted small mt-1">{{ total_sample_count }} total sample entries (Oct–Dec)</div>
+        </div>
+    </div>
+</div>
+
+<!-- Well-Organized Sample Entries Table -->
+<div class="v-card">
+    <div class="v-card-header">
+        <h2 class="v-section-title">Sample Entries Preview (Latest 14 of {{ total_sample_count }})</h2>
+        <span class="v-pill">Read-Only Preview</span>
+    </div>
+    <div class="table-responsive">
+        <table class="table custom-table table-hover">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Title</th>
+                    <th>Category</th>
+                    <th>Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for tx in sample_transactions %}
+                    <tr>
+                        <td class="v-mono small text-muted">{{ tx.date }}</td>
+                        <td>
+                            {% if tx.tx_type == 'income' %}
+                                <span class="badge badge-healthy">Income</span>
+                            {% else %}
+                                <span class="badge badge-exceeded">Expense</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="fw-medium text-white">{{ tx.title }}</div>
+                            {% if tx.notes %}
+                                <div class="text-muted" style="font-size:0.75rem;">{{ tx.notes }}</div>
+                            {% endif %}
+                        </td>
+                        <td><span class="v-pill">{{ tx.category }}</span></td>
+                        <td class="v-mono fw-semibold {% if tx.tx_type == 'income' %}text-success{% else %}text-danger{% endif %}">
+                            {% if tx.tx_type == 'income' %}+{% else %}-{% endif %}₹{{ "{:,.0f}".format(tx.amount) }}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

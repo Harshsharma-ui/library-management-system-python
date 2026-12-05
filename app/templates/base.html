@@ -3,12 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0b0b0d">
-    <title>{% block title %}Granthify – Academic Library Platform{% endblock %}</title>
+    <title>{% block title %}Monthly Budget &amp; Savings Advisor{% endblock %}</title>
     <script>
         (function () {
             try {
-                var t = localStorage.getItem('granthify_theme') || 'dark-mono';
+                var t = localStorage.getItem('budget_theme') || 'dark-mono';
                 if (t === 'light' || t === 'dark-mono' || t === 'dark-emerald') {
                     document.documentElement.setAttribute('data-theme', t);
                     document.documentElement.setAttribute('data-bs-theme', t === 'light' ? 'light' : 'dark');
@@ -20,150 +19,134 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <!-- Granthify Custom Theme System -->
+    <!-- Custom Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
-    {% block extra_css %}{% endblock %}
 </head>
-<body>
+<body data-authenticated="{{ '1' if current_account.is_authenticated else '0' }}">
 
-    {# Original Granthify Open-Book / Folio Logo SVG Macro #}
-    {% macro granthify_logo() %}
+    {% macro brand_logo() %}
         <span class="g-logo-mark" aria-hidden="true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2 5.5A2.5 2.5 0 0 1 4.5 3H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4.5A2.5 2.5 0 0 1 2 14.5z"/>
-                <path d="M22 5.5A2.5 2.5 0 0 0 19.5 3H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h5.5a2.5 2.5 0 0 0 2.5-2.5z"/>
+                <path d="M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2"/>
+                <path d="M2 9v1c0 1.1.9 2 2 2h1"/>
+                <path d="M16 11h.01"/>
             </svg>
         </span>
     {% endmacro %}
 
-    {# Reusable Sidebar Navigation Macro for Desktop & Mobile Drawer Parity #}
-    {% macro render_sidebar_contents(is_mobile=false) %}
+    {% macro render_sidebar(is_mobile=false) %}
         <div class="v-sidebar-find">
             <i class="bi bi-search v-find-icon"></i>
-            <input type="text" class="v-sidebar-find-input" placeholder="Quick find menu..." aria-label="Filter navigation">
+            <input type="text" class="v-sidebar-find-input" placeholder="Find page..." aria-label="Filter navigation">
             {% if not is_mobile %}
                 <span class="v-kbd">F</span>
             {% endif %}
         </div>
 
-        {% if current_user.is_authenticated and current_user.role == 'admin' %}
-            <div class="v-nav-group-label pt-1">Librarian Desk</div>
+        {% if current_account.is_authenticated %}
+            <div class="v-nav-group-label pt-1">Overview</div>
             <nav class="nav flex-column mb-2">
-                <a class="v-nav-link {% if request.endpoint == 'admin.dashboard' %}active{% endif %}" href="{{ url_for('admin.dashboard') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-grid"></i> Overview</span>
+                <a class="v-nav-link {% if request.endpoint == 'finance.dashboard' %}active{% endif %}" href="{{ url_for('finance.dashboard') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-grid"></i> Dashboard</span>
                 </a>
-                <a class="v-nav-link {% if request.endpoint in ['admin.books', 'admin.add_book', 'admin.edit_book'] %}active{% endif %}" href="{{ url_for('admin.books') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-book"></i> Book Catalog</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'admin.issue_return' %}active{% endif %}" href="{{ url_for('admin.issue_return') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-arrow-left-right"></i> Circulation Desk</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'admin.students' %}active{% endif %}" href="{{ url_for('admin.students') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-people"></i> Student Members</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'admin.manage_admins' %}active{% endif %}" href="{{ url_for('admin.manage_admins') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-person-plus"></i> Admin Team</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'admin.fines' %}active{% endif %}" href="{{ url_for('admin.fines') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-currency-rupee"></i> Fines</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'admin.activity_logs' %}active{% endif %}" href="{{ url_for('admin.activity_logs') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-terminal"></i> Audit Logs</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'main.security_center' %}active{% endif %}" href="{{ url_for('main.security_center') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-shield-check"></i> Security &amp; Architecture</span>
+                <a class="v-nav-link {% if request.endpoint == 'finance.sample_data_guide' %}active{% endif %}" href="{{ url_for('finance.sample_data_guide') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-stars"></i> Sample Data &amp; Guide</span>
                 </a>
             </nav>
 
-            <div class="v-nav-group-label">Account &amp; Reports</div>
+            <div class="v-nav-group-label">Track Your Money</div>
+            <nav class="nav flex-column mb-2">
+                <a class="v-nav-link {% if request.endpoint == 'finance.add_income' %}active{% endif %}" href="{{ url_for('finance.add_income') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-arrow-down-left-circle"></i> Add Income</span>
+                </a>
+                <a class="v-nav-link {% if request.endpoint == 'finance.add_expense' %}active{% endif %}" href="{{ url_for('finance.add_expense') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-arrow-up-right-circle"></i> Add Expense</span>
+                </a>
+                <a class="v-nav-link {% if request.endpoint == 'finance.monthly_budget' %}active{% endif %}" href="{{ url_for('finance.monthly_budget') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-sliders"></i> Set Monthly Budget</span>
+                </a>
+                <a class="v-nav-link {% if request.endpoint == 'finance.manage_categories' %}active{% endif %}" href="{{ url_for('finance.manage_categories') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-tags"></i> Manage Categories</span>
+                </a>
+            </nav>
+
+            <div class="v-nav-group-label">Reports &amp; Security</div>
             <nav class="nav flex-column mb-3">
-                <a class="v-nav-link {% if request.endpoint == 'admin.profile' %}active{% endif %}" href="{{ url_for('admin.profile') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-person-badge"></i> Admin Profile</span>
+                <a class="v-nav-link {% if request.endpoint == 'finance.reports' %}active{% endif %}" href="{{ url_for('finance.reports') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-bar-chart-line"></i> Reports &amp; CSV</span>
                 </a>
-                <a class="v-nav-link" href="{{ url_for('admin.export_books') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-download"></i> Export Catalog CSV</span>
+                <a class="v-nav-link" href="{{ url_for('finance.export_transactions_csv') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-download"></i> Export CSV</span>
                 </a>
-                <a class="v-nav-link {% if request.endpoint == 'auth.change_password' %}active{% endif %}" href="{{ url_for('auth.change_password') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-key"></i> Password Settings</span>
+                <a class="v-nav-link {% if request.endpoint == 'finance.security_center' %}active{% endif %}" href="{{ url_for('finance.security_center') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-shield-lock"></i> Security Center</span>
+                </a>
+                <a class="v-nav-link {% if request.endpoint == 'finance.about' %}active{% endif %}" href="{{ url_for('finance.about') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-people"></i> Group 3 &amp; Architecture</span>
                 </a>
             </nav>
 
             <div class="v-sidebar-card">
-                <h6>Security &amp; Compliance</h6>
-                <p>Export encrypted audit records or review defense posture.</p>
-                <a href="{{ url_for('admin.export_logs') }}" class="btn-v-primary w-100">
-                    <i class="bi bi-file-earmark-arrow-down"></i> Export Audit CSV
-                </a>
+                <h6>
+                    <i class="bi bi-database-check me-1"></i>
+                    {% if current_account.is_sample_mode %}Sample Data Active{% else %}Your Workspace{% endif %}
+                </h6>
+                <p>
+                    {% if current_account.is_sample_mode %}
+                        Showing example entries so you can explore charts and warnings. Clear anytime to start fresh.
+                    {% else %}
+                        Want to see how the tracker looks filled out? Load sample data or inspect the guide.
+                    {% endif %}
+                </p>
+                <div class="d-flex flex-column gap-2">
+                    <form method="POST" action="{{ url_for('finance.reset_sample') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-v-secondary w-100">
+                            <i class="bi bi-magic"></i> Load Sample Data
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ url_for('finance.clear_workspace') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-v-ghost w-100 border" style="border-color:var(--v-border)!important;">
+                            <i class="bi bi-eraser"></i> Start Fresh (Clear Data)
+                        </button>
+                    </form>
+                </div>
             </div>
-
-        {% elif current_user.is_authenticated and current_user.role == 'student' %}
-            <div class="v-nav-group-label pt-1">Library Portal</div>
-            <nav class="nav flex-column mb-2">
-                <a class="v-nav-link {% if request.endpoint == 'student.dashboard' %}active{% endif %}" href="{{ url_for('student.dashboard') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-grid"></i> Overview</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint in ['student.catalog', 'main.public_catalog'] %}active{% endif %}" href="{{ url_for('student.catalog') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-book"></i> Explore Catalog</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'student.my_books' %}active{% endif %}" href="{{ url_for('student.my_books') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-bookmark-check"></i> My Borrowings</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'student.bookmarks' %}active{% endif %}" href="{{ url_for('student.bookmarks') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-star"></i> Saved &amp; Waitlist</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'student.history' %}active{% endif %}" href="{{ url_for('student.history') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-clock-history"></i> History</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'student.my_fines' %}active{% endif %}" href="{{ url_for('student.my_fines') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-wallet2"></i> Fines</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'main.security_center' %}active{% endif %}" href="{{ url_for('main.security_center') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-shield-check"></i> Security &amp; Architecture</span>
-                </a>
-            </nav>
-
-            <div class="v-nav-group-label">Account</div>
-            <nav class="nav flex-column mb-3">
-                <a class="v-nav-link {% if request.endpoint == 'auth.change_password' %}active{% endif %}" href="{{ url_for('auth.change_password') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-key"></i> Password Settings</span>
-                </a>
-            </nav>
-
-            <div class="v-sidebar-card">
-                <h6>Library Member Pass</h6>
-                <p>Show your digital ID badge at the library counter to check out books quickly.</p>
-                <button type="button" class="btn-v-primary w-100" data-bs-toggle="modal" data-bs-target="#libraryPassModal">
-                    <i class="bi bi-person-vcard"></i> Open Member Pass
-                </button>
-            </div>
-
         {% else %}
-            <div class="v-nav-group-label pt-1">Explore Library</div>
+            <div class="v-nav-group-label pt-1">Get Started</div>
             <nav class="nav flex-column mb-2">
-                <a class="v-nav-link {% if request.endpoint == 'main.index' %}active{% endif %}" href="{{ url_for('main.index') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-house"></i> Library Home</span>
+                <a class="v-nav-link {% if request.endpoint == 'finance.home' %}active{% endif %}" href="{{ url_for('finance.home') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-house"></i> Home Overview</span>
                 </a>
-                <a class="v-nav-link {% if request.endpoint == 'main.public_catalog' %}active{% endif %}" href="{{ url_for('main.public_catalog') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-book"></i> Browse Catalog</span>
+                <a class="v-nav-link {% if request.endpoint == 'finance.sample_data_guide' %}active{% endif %}" href="{{ url_for('finance.sample_data_guide') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-stars"></i> Sample Data &amp; Guide</span>
                 </a>
-                <a class="v-nav-link {% if request.endpoint == 'main.security_center' %}active{% endif %}" href="{{ url_for('main.security_center') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-shield-check"></i> Security &amp; Architecture</span>
-                </a>
-                <a class="v-nav-link {% if request.endpoint == 'auth.login' %}active{% endif %}" href="{{ url_for('auth.login') }}">
+                <a class="v-nav-link {% if request.endpoint == 'finance.login' %}active{% endif %}" href="{{ url_for('finance.login') }}">
                     <span class="v-nav-link-left"><i class="bi bi-box-arrow-in-right"></i> Sign In</span>
                 </a>
-                <a class="v-nav-link {% if request.endpoint == 'auth.register' %}active{% endif %}" href="{{ url_for('auth.register') }}">
-                    <span class="v-nav-link-left"><i class="bi bi-person-plus"></i> Student Register</span>
+                <a class="v-nav-link {% if request.endpoint == 'finance.signup' %}active{% endif %}" href="{{ url_for('finance.signup') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-person-plus"></i> Create Account</span>
+                </a>
+            </nav>
+
+            <div class="v-nav-group-label">Security &amp; Info</div>
+            <nav class="nav flex-column mb-3">
+                <a class="v-nav-link {% if request.endpoint == 'finance.security_center' %}active{% endif %}" href="{{ url_for('finance.security_center') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-shield-lock"></i> Security Center</span>
+                </a>
+                <a class="v-nav-link {% if request.endpoint == 'finance.about' %}active{% endif %}" href="{{ url_for('finance.about') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-people"></i> Group 3 &amp; Architecture</span>
                 </a>
             </nav>
 
             <div class="v-sidebar-card">
-                <h6>Try Student Demo</h6>
-                <p>Test book previews, requests, bookmarks, and loan renewals in one click.</p>
-                <form method="POST" action="{{ url_for('auth.demo_login', role='student') }}">
+                <h6><i class="bi bi-play-circle me-1"></i> See How It Works</h6>
+                <p>Preview pre-entered example data in 1 click without creating an account, or sign up for a clean personal budget.</p>
+                <form method="POST" action="{{ url_for('finance.demo_login') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <button type="submit" class="btn-v-primary w-100">
-                        <i class="bi bi-mortarboard"></i> Launch Student Demo
+                        <i class="bi bi-stars"></i> Try Sample Demo
                     </button>
                 </form>
             </div>
@@ -177,35 +160,34 @@
                 <i class="bi bi-list fs-5"></i>
             </button>
 
-            <a class="v-brand" href="{{ url_for('main.index') }}">
-                {{ granthify_logo() }}
-                <span>Granthify</span>
+            <a class="v-brand" href="{{ url_for('finance.dashboard') if current_account.is_authenticated else url_for('finance.home') }}">
+                {{ brand_logo() }}
+                <span class="text-truncate">BudgetAdvisor</span>
             </a>
 
-            <span class="v-brand-divider d-none d-sm-inline">/</span>
-
-            {% if current_user.is_authenticated %}
-                <span class="v-role-pill {% if current_user.role == 'admin' %}is-admin{% else %}is-student{% endif %} d-none d-sm-inline-flex">
-                    {{ current_user.role|capitalize }}
+            {% if current_account.is_authenticated %}
+                <span class="v-role-pill d-none d-sm-inline-flex">
+                    {% if current_account.is_demo %}Sample Demo{% else %}{{ current_account.full_name }}{% endif %}
                 </span>
             {% else %}
-                <span class="v-role-pill d-none d-sm-inline-flex">Library</span>
+                <span class="v-role-pill d-none d-sm-inline-flex">Group 3</span>
             {% endif %}
         </div>
 
-        <div class="v-topbar-center d-none d-md-block">
-            {% block topbar_context %}Library Home{% endblock %}
+        <div class="d-none d-md-block text-muted small fw-medium">
+            {% block topbar_context %}Home{% endblock %}
         </div>
 
         <div class="d-flex align-items-center gap-2">
-            <!-- Quick Command Search -->
-            <button type="button" class="btn-v-secondary px-2 py-1" data-open-cmd title="Search catalog (Ctrl+K)">
-                <i class="bi bi-search" style="font-size:0.78rem;"></i>
-                <span class="d-none d-lg-inline text-muted" style="font-size:0.78rem;">Search...</span>
-                <span class="v-kbd d-none d-sm-inline">⌘K</span>
-            </button>
+            {% if current_account.is_authenticated %}
+                <button type="button" class="btn-v-secondary px-2 py-1" data-open-cmd title="Search entries (Ctrl+K)">
+                    <i class="bi bi-search" style="font-size:0.78rem;"></i>
+                    <span class="d-none d-lg-inline text-muted" style="font-size:0.78rem;">Search...</span>
+                    <span class="v-kbd d-none d-sm-inline">⌘K</span>
+                </button>
+            {% endif %}
 
-            <!-- 1-Click Light / Dark Mode Toggle + Palette Selector -->
+            <!-- Light / Dark Mode Toggle + Sub-Theme Picker -->
             <div class="btn-group">
                 <button type="button" id="themeToggleBtn" class="btn-v-secondary px-2 py-1" title="Toggle Light / Dark mode">
                     <i id="themeToggleIcon" class="bi bi-sun"></i>
@@ -214,74 +196,36 @@
                 <button type="button" class="btn-v-secondary dropdown-toggle dropdown-toggle-split px-2 py-1" data-bs-toggle="dropdown" aria-expanded="false" title="Choose color theme">
                     <span class="visually-hidden">Choose Theme</span>
                 </button>
-                <ul class="dropdown-menu dropdown-menu-end" style="min-width: 230px;">
+                <ul class="dropdown-menu dropdown-menu-end" style="min-width: 235px;">
                     <li class="px-2 py-1 text-muted" style="font-size:0.7rem;font-weight:600;text-transform:uppercase;">Color Theme</li>
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between" href="#" data-set-theme="light">
-                            <span><i class="bi bi-sun me-2 text-warning"></i>Light (Off-White &bull; Yellow &bull; Green)</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between" href="#" data-set-theme="dark-mono">
-                            <span><i class="bi bi-circle-half me-2"></i>Dark (Black-Gray &bull; White)</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a class="dropdown-item d-flex align-items-center justify-content-between" href="#" data-set-theme="dark-emerald">
-                            <span><i class="bi bi-moon-stars me-2 text-success"></i>Dark (Black-White &bull; Green)</span>
-                        </a>
-                    </li>
+                    <li><a class="dropdown-item" href="#" data-set-theme="light"><i class="bi bi-sun me-2 text-warning"></i>Light (Off-White &bull; Yellow &bull; Green)</a></li>
+                    <li><a class="dropdown-item" href="#" data-set-theme="dark-mono"><i class="bi bi-circle-half me-2"></i>Dark (Black-Gray &bull; White)</a></li>
+                    <li><a class="dropdown-item" href="#" data-set-theme="dark-emerald"><i class="bi bi-moon-stars me-2 text-success"></i>Dark (Black-White &bull; Green)</a></li>
                 </ul>
             </div>
 
-            {% if current_user.is_authenticated %}
-                {% if current_user.role == 'admin' %}
-                    <a href="{{ url_for('admin.add_book') }}" class="btn-v-primary d-none d-sm-inline-flex">
-                        <i class="bi bi-plus-lg"></i> Add Book
-                    </a>
-                {% else %}
-                    <a href="{{ url_for('student.catalog') }}" class="btn-v-primary d-none d-sm-inline-flex">
-                        <i class="bi bi-book"></i> Catalog
-                    </a>
-                {% endif %}
-
-                <div class="dropdown">
-                    <button class="btn-v-secondary dropdown-toggle px-2 py-1" type="button" data-bs-toggle="dropdown" aria-expanded="false">
-                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle border text-white" style="width:22px;height:22px;font-size:0.7rem;background:var(--v-elevated);">
-                            {{ current_user.full_name[:1]|upper }}
-                        </span>
-                        <span class="d-none d-md-inline" style="font-size:0.8rem;">{{ current_user.full_name.split(' ')[0] }}</span>
+            {% if current_account.is_authenticated %}
+                <a href="{{ url_for('finance.add_expense') }}" class="btn-v-primary d-none d-sm-inline-flex">
+                    <i class="bi bi-plus-lg"></i> Add Expense
+                </a>
+                <form method="POST" action="{{ url_for('finance.logout') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-v-secondary px-2 py-1" title="Sign out">
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span class="d-none d-lg-inline">Sign Out</span>
                     </button>
-                    <ul class="dropdown-menu dropdown-menu-end">
-                        <li class="px-3 py-2 border-bottom" style="border-color:var(--v-border)!important;">
-                            <div class="fw-semibold text-white" style="font-size:0.82rem;">{{ current_user.full_name }}</div>
-                            <div class="text-muted v-mono" style="font-size:0.72rem;">@{{ current_user.username }} &bull; {{ current_user.role }}</div>
-                        </li>
-                        {% if current_user.role == 'admin' %}
-                            <li><a class="dropdown-item mt-1" href="{{ url_for('admin.dashboard') }}"><i class="bi bi-grid me-2"></i>Admin Overview</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('admin.profile') }}"><i class="bi bi-person-badge me-2"></i>Admin Profile</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('admin.manage_admins') }}"><i class="bi bi-person-plus me-2"></i>Admin Team</a></li>
-                            <li><a class="dropdown-item" href="{{ url_for('admin.activity_logs') }}"><i class="bi bi-terminal me-2"></i>Audit Logs</a></li>
-                        {% else %}
-                            <li><a class="dropdown-item mt-1" href="{{ url_for('student.dashboard') }}"><i class="bi bi-grid me-2"></i>Student Overview</a></li>
-                            <li><a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#libraryPassModal"><i class="bi bi-person-vcard me-2"></i>Member Pass</a></li>
-                        {% endif %}
-                        <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}"><i class="bi bi-key me-2"></i>Change Password</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li><a class="dropdown-item text-danger" href="{{ url_for('auth.logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Log Out</a></li>
-                    </ul>
-                </div>
+                </form>
             {% else %}
-                <a href="{{ url_for('auth.login') }}" class="btn-v-secondary">Sign In</a>
-                <a href="{{ url_for('auth.register') }}" class="btn-v-primary d-none d-sm-inline-flex">Register</a>
+                <a href="{{ url_for('finance.login') }}" class="btn-v-secondary">Sign In</a>
+                <a href="{{ url_for('finance.signup') }}" class="btn-v-primary d-none d-sm-inline-flex">Sign Up</a>
             {% endif %}
         </div>
     </header>
 
-    <!-- Main Cross-Platform Workspace -->
+    <!-- Main Workspace Shell -->
     <div class="v-shell">
         <aside class="v-sidebar">
-            {{ render_sidebar_contents(false) }}
+            {{ render_sidebar(false) }}
         </aside>
 
         <main class="v-main">
@@ -313,16 +257,16 @@
         </main>
     </div>
 
-    <!-- Desktop Footer -->
     <footer class="v-footer">
         <div class="v-main-inner d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
-                <span class="text-white fw-semibold">Granthify</span> &copy; 2026 &mdash; Digital Library &amp; Reading Platform.
+                <span class="text-white fw-semibold">Monthly Budget &amp; Savings Advisor</span> &mdash; Group 3 Python Project.
             </div>
             <div class="d-flex flex-wrap align-items-center gap-2">
-                <span class="v-pill"><span class="v-status-dot" style="background:var(--v-green);"></span> Bcrypt 12x</span>
-                <span class="v-pill"><span class="v-status-dot" style="background:var(--v-amber);"></span> RBAC Enforced</span>
-                <span class="v-pill"><span class="v-status-dot" style="background:var(--v-green);"></span> SQLi Hardened</span>
+                <a href="{{ url_for('finance.security_center') }}" class="v-pill text-decoration-none">
+                    <span class="v-status-dot" style="background:var(--v-green);"></span> Security Center
+                </a>
+                <span class="v-pill"><span class="v-status-dot" style="background:var(--v-amber);"></span> Zero Bank Credentials</span>
             </div>
         </div>
     </footer>
@@ -331,238 +275,81 @@
     <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebarDrawer" aria-labelledby="mobileSidebarLabel" style="width: 275px;">
         <div class="offcanvas-header border-bottom py-3" style="border-color:var(--v-border)!important;">
             <div class="v-brand" id="mobileSidebarLabel">
-                {{ granthify_logo() }}
-                <span>Granthify</span>
+                {{ brand_logo() }}
+                <span>BudgetAdvisor</span>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
         <div class="offcanvas-body d-flex flex-column p-3">
-            {{ render_sidebar_contents(true) }}
+            {{ render_sidebar(true) }}
         </div>
     </div>
 
-    <!-- Mobile Bottom App Dock (< 992px) -->
+    <!-- Mobile Sticky Bottom Dock (< 992px) -->
     <nav class="v-mobile-dock" aria-label="Mobile navigation">
-        {% if current_user.is_authenticated and current_user.role == 'admin' %}
-            <a href="{{ url_for('admin.dashboard') }}" class="v-mobile-dock-item {% if request.endpoint == 'admin.dashboard' %}active{% endif %}">
-                <i class="bi bi-grid"></i><span>Home</span>
+        {% if current_account.is_authenticated %}
+            <a href="{{ url_for('finance.dashboard') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.dashboard' %}active{% endif %}">
+                <i class="bi bi-grid"></i><span>Dashboard</span>
             </a>
-            <a href="{{ url_for('admin.books') }}" class="v-mobile-dock-item {% if request.endpoint in ['admin.books', 'admin.add_book', 'admin.edit_book'] %}active{% endif %}">
-                <i class="bi bi-book"></i><span>Books</span>
+            <a href="{{ url_for('finance.add_income') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.add_income' %}active{% endif %}">
+                <i class="bi bi-arrow-down-left-circle"></i><span>Income</span>
             </a>
-            <a href="{{ url_for('admin.issue_return') }}" class="v-mobile-dock-item {% if request.endpoint == 'admin.issue_return' %}active{% endif %}">
-                <i class="bi bi-arrow-left-right"></i><span>Desk</span>
+            <a href="{{ url_for('finance.add_expense') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.add_expense' %}active{% endif %}">
+                <i class="bi bi-arrow-up-right-circle"></i><span>Expense</span>
             </a>
-            <button type="button" class="v-mobile-dock-item" data-open-cmd>
-                <i class="bi bi-search"></i><span>Search</span>
-            </button>
-            <button type="button" class="v-mobile-dock-item" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebarDrawer">
-                <i class="bi bi-list"></i><span>Menu</span>
-            </button>
-        {% elif current_user.is_authenticated and current_user.role == 'student' %}
-            <a href="{{ url_for('student.dashboard') }}" class="v-mobile-dock-item {% if request.endpoint == 'student.dashboard' %}active{% endif %}">
-                <i class="bi bi-grid"></i><span>Home</span>
+            <a href="{{ url_for('finance.monthly_budget') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.monthly_budget' %}active{% endif %}">
+                <i class="bi bi-sliders"></i><span>Budget</span>
             </a>
-            <a href="{{ url_for('student.catalog') }}" class="v-mobile-dock-item {% if request.endpoint == 'student.catalog' %}active{% endif %}">
-                <i class="bi bi-book"></i><span>Catalog</span>
-            </a>
-            <a href="{{ url_for('student.my_books') }}" class="v-mobile-dock-item {% if request.endpoint == 'student.my_books' %}active{% endif %}">
-                <i class="bi bi-bookmark-check"></i><span>Borrowed</span>
-            </a>
-            <button type="button" class="v-mobile-dock-item" data-open-cmd>
-                <i class="bi bi-search"></i><span>Search</span>
-            </button>
             <button type="button" class="v-mobile-dock-item" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebarDrawer">
                 <i class="bi bi-list"></i><span>Menu</span>
             </button>
         {% else %}
-            <a href="{{ url_for('main.index') }}" class="v-mobile-dock-item {% if request.endpoint == 'main.index' %}active{% endif %}">
+            <a href="{{ url_for('finance.home') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.home' %}active{% endif %}">
                 <i class="bi bi-house"></i><span>Home</span>
             </a>
-            <a href="{{ url_for('main.public_catalog') }}" class="v-mobile-dock-item {% if request.endpoint == 'main.public_catalog' %}active{% endif %}">
-                <i class="bi bi-book"></i><span>Catalog</span>
+            <a href="{{ url_for('finance.sample_data_guide') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.sample_data_guide' %}active{% endif %}">
+                <i class="bi bi-stars"></i><span>Sample</span>
             </a>
-            <a href="{{ url_for('auth.login') }}" class="v-mobile-dock-item {% if request.endpoint == 'auth.login' %}active{% endif %}">
+            <a href="{{ url_for('finance.login') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.login' %}active{% endif %}">
                 <i class="bi bi-box-arrow-in-right"></i><span>Sign In</span>
             </a>
-            <button type="button" class="v-mobile-dock-item" data-open-cmd>
-                <i class="bi bi-search"></i><span>Search</span>
-            </button>
+            <a href="{{ url_for('finance.signup') }}" class="v-mobile-dock-item {% if request.endpoint == 'finance.signup' %}active{% endif %}">
+                <i class="bi bi-person-plus"></i><span>Sign Up</span>
+            </a>
             <button type="button" class="v-mobile-dock-item" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebarDrawer">
                 <i class="bi bi-list"></i><span>Menu</span>
             </button>
         {% endif %}
     </nav>
 
-    <!-- Global Command Search Modal (Ctrl+K) -->
-    <div class="modal fade v-cmd-modal" id="commandPaletteModal" tabindex="-1" aria-hidden="true">
+    <!-- Quick Search Modal (Ctrl+K) -->
+    <div class="modal fade" id="commandPaletteModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="p-3 border-bottom d-flex align-items-center gap-2" style="border-color:var(--v-border)!important;">
                     <i class="bi bi-search text-muted"></i>
-                    <input type="text" id="cmdPaletteInput" class="form-control border-0 bg-transparent p-0 shadow-none" placeholder="Search books by title, author, ISBN, or jump to page..." autocomplete="off">
+                    <input type="text" id="cmdPaletteInput" class="form-control border-0 bg-transparent p-0 shadow-none" placeholder="Search transactions by title, category, or YYYY-MM..." autocomplete="off">
                     <span class="v-kbd">ESC</span>
                 </div>
-                <div class="p-2" style="max-height: 380px; overflow-y: auto;">
-                    <div class="v-nav-group-label pt-1">Matching Catalog Books (Click to Read Sample)</div>
-                    <div id="cmdBookResults" class="mb-2">
-                        <div class="text-center py-3 text-muted small">Type to search catalog...</div>
+                <div class="p-2" style="max-height: 360px; overflow-y: auto;">
+                    <div class="v-nav-group-label pt-1">Matching Transactions</div>
+                    <div id="cmdTxResults" class="mb-2">
+                        <div class="text-center py-2 text-muted small">Type to filter records...</div>
                     </div>
-
-                    <div class="v-nav-group-label">Quick Navigation</div>
-                    <a href="{{ url_for('main.index') }}" class="v-cmd-item">
-                        <span><i class="bi bi-house me-2 text-muted"></i>Library Home</span>
-                        <span class="v-kbd">Go</span>
-                    </a>
-                    <a href="{{ url_for('main.public_catalog') if not current_user.is_authenticated else (url_for('student.catalog') if current_user.role == 'student' else url_for('admin.books')) }}" class="v-cmd-item">
-                        <span><i class="bi bi-book me-2 text-muted"></i>Full Library Catalog</span>
-                        <span class="v-kbd">Go</span>
-                    </a>
-                    <a href="{{ url_for('main.security_center') }}" class="v-cmd-item">
-                        <span><i class="bi bi-shield-check me-2 text-muted"></i>Security &amp; Architecture</span>
-                        <span class="v-kbd">Go</span>
-                    </a>
+                    <div class="v-nav-group-label">Screens</div>
+                    <a href="{{ url_for('finance.dashboard') }}" class="v-cmd-item"><span><i class="bi bi-grid me-2 text-muted"></i>Dashboard</span><span class="v-kbd">Go</span></a>
+                    <a href="{{ url_for('finance.add_income') }}" class="v-cmd-item"><span><i class="bi bi-arrow-down-left-circle me-2 text-muted"></i>Add Income</span><span class="v-kbd">Go</span></a>
+                    <a href="{{ url_for('finance.add_expense') }}" class="v-cmd-item"><span><i class="bi bi-arrow-up-right-circle me-2 text-muted"></i>Add Expense</span><span class="v-kbd">Go</span></a>
+                    <a href="{{ url_for('finance.monthly_budget') }}" class="v-cmd-item"><span><i class="bi bi-sliders me-2 text-muted"></i>Set Monthly Budget</span><span class="v-kbd">Go</span></a>
+                    <a href="{{ url_for('finance.sample_data_guide') }}" class="v-cmd-item"><span><i class="bi bi-stars me-2 text-muted"></i>Sample Data &amp; Guide</span><span class="v-kbd">Go</span></a>
+                    <a href="{{ url_for('finance.security_center') }}" class="v-cmd-item"><span><i class="bi bi-shield-lock me-2 text-muted"></i>Security Center</span><span class="v-kbd">Go</span></a>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Book Details & Interactive Sample Reader Modal (Index + Chapter 1 Preview) -->
-    <div class="modal fade" id="bookInspectModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
-            <div class="modal-content">
-                <div class="modal-header align-items-start">
-                    <div>
-                        <span id="inspectCategory" class="v-pill mb-1">Category</span>
-                        <h5 class="modal-title fw-bold text-white" id="inspectTitle">Book Title</h5>
-                        <div class="text-muted small" id="inspectAuthor">By Author</div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-
-                <!-- Reader Tabs -->
-                <ul class="nav g-reader-tabs border-bottom px-3" style="border-color:var(--v-border)!important;" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabReaderOverview" type="button" role="tab">
-                            <i class="bi bi-info-circle me-1"></i>Overview
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReaderToc" type="button" role="tab">
-                            <i class="bi bi-list-nested me-1"></i>Table of Contents (Index)
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabReaderSample" type="button" role="tab">
-                            <i class="bi bi-book-half me-1"></i>Chapter 1 Sample
-                        </button>
-                    </li>
-                </ul>
-
-                <div class="modal-body tab-content">
-                    <!-- Tab 1: Overview & Citations -->
-                    <div class="tab-pane fade show active" id="tabReaderOverview" role="tabpanel">
-                        <div class="p-3 rounded mb-3" style="background:var(--v-elevated);border:1px solid var(--v-border);">
-                            <div class="row g-2 align-items-center mb-2">
-                                <div class="col-sm-6">
-                                    <span class="text-muted small">ISBN:</span>
-                                    <span id="inspectIsbn" class="v-mono small text-white ms-1"></span>
-                                </div>
-                                <div class="col-sm-6 text-sm-end">
-                                    <span class="text-muted small">Shelf Location:</span>
-                                    <span id="inspectShelf" class="v-pill text-white ms-1"></span>
-                                </div>
-                            </div>
-                            <div class="v-progress mb-1">
-                                <div id="inspectStockBar" class="v-progress-bar" style="width:100%;"></div>
-                            </div>
-                            <div id="inspectStockText" class="text-muted" style="font-size:0.75rem;"></div>
-                        </div>
-
-                        <h6 class="fw-semibold text-white small text-uppercase mb-2">Synopsis</h6>
-                        <p id="inspectDesc" class="text-muted small mb-4"></p>
-
-                        <h6 class="fw-semibold text-white small text-uppercase mb-2">Free External Book Previews</h6>
-                        <div class="d-flex flex-wrap gap-2 mb-4">
-                            <a id="openLibPreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-v-secondary">
-                                <i class="bi bi-box-arrow-up-right"></i> Open Library Preview
-                            </a>
-                            <a id="googleBooksPreviewLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-v-secondary">
-                                <i class="bi bi-journal-text"></i> Google Books Preview
-                            </a>
-                        </div>
-
-                        <h6 class="fw-semibold text-white small text-uppercase mb-2">Quick Academic Citations</h6>
-                        <div class="d-flex flex-wrap gap-2">
-                            <button type="button" id="copyIeeeBtn" class="btn-v-secondary">
-                                <i class="bi bi-clipboard me-1"></i>Copy IEEE
-                            </button>
-                            <button type="button" id="copyApaBtn" class="btn-v-secondary">
-                                <i class="bi bi-clipboard me-1"></i>Copy APA
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Tab 2: Table of Contents (Index) -->
-                    <div class="tab-pane fade" id="tabReaderToc" role="tabpanel">
-                        <div class="g-reader-page-box">
-                            <div class="text-muted small text-uppercase fw-semibold mb-2">Index &amp; Chapter Outline</div>
-                            <pre id="inspectTocText" class="m-0 text-white" style="font-family:inherit;white-space:pre-line;line-height:1.75;font-size:0.88rem;"></pre>
-                        </div>
-                    </div>
-
-                    <!-- Tab 3: Multi-Page Chapter 1 Excerpt -->
-                    <div class="tab-pane fade" id="tabReaderSample" role="tabpanel">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <span id="readerPageIndicator" class="v-pill">Page 1 of 1</span>
-                            <div class="d-flex gap-2">
-                                <button type="button" id="readerPrevPage" class="btn-v-secondary py-1 px-2" style="font-size:0.76rem;">
-                                    <i class="bi bi-chevron-left"></i> Prev
-                                </button>
-                                <button type="button" id="readerNextPage" class="btn-v-secondary py-1 px-2" style="font-size:0.76rem;">
-                                    Next <i class="bi bi-chevron-right"></i>
-                                </button>
-                            </div>
-                        </div>
-                        <div class="g-reader-page-box">
-                            <div id="readerPageContent" class="g-serif-reader"></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    {% if current_user.is_authenticated and current_user.role == 'student' %}
-        <!-- Student Library Member Pass Modal -->
-        <div class="modal fade" id="libraryPassModal" tabindex="-1" aria-hidden="true">
-            <div class="modal-dialog modal-dialog-centered modal-sm">
-                <div class="modal-content">
-                    <div class="modal-header">
-                        <h6 class="modal-title fw-semibold text-white"><i class="bi bi-person-vcard me-2"></i>Library Member Pass</h6>
-                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                    </div>
-                    <div class="modal-body text-center">
-                        <div class="p-3 rounded mb-3" style="background:var(--v-elevated);border:1px solid var(--v-border-strong);">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
-                                <span class="v-pill"><span class="v-status-dot" style="background:var(--v-green);"></span> Verified Member</span>
-                                <span class="v-mono small text-muted">{{ current_user.member_code }}</span>
-                            </div>
-                            <div id="libraryPassQr" class="d-inline-block mb-2" data-qr-seed="GRANTHIFY:{{ current_user.member_code }}:{{ current_user.username }}"></div>
-                            <div class="fw-semibold text-white mt-2">{{ current_user.full_name }}</div>
-                            <div class="v-mono small text-muted">@{{ current_user.username }}</div>
-                        </div>
-                        <p class="text-muted mb-0" style="font-size:0.74rem;">Scan this desk pass at the library counter for faster book checkout and returns.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    {% endif %}
-
-    <!-- Bootstrap 5.3 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-    <!-- Custom Application JS -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
-    {% block extra_js %}{% endblock %}
 </body>
 </html>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Sign In - Granthify{% endblock %}
+{% block title %}Sign In - BudgetAdvisor{% endblock %}
 {% block topbar_context %}Sign In{% endblock %}
 
 {% block content %}
@@ -12,64 +12,59 @@
                     <span class="v-pill"><span class="v-status-dot" style="background:var(--v-green);"></span> Rate Limited</span>
                     <span class="v-pill">CSRF Protected</span>
                 </div>
-                <h1 class="v-page-title">Sign in to Granthify</h1>
-                <p class="v-page-subtitle">Enter your student or librarian credentials to access your dashboard.</p>
+                <h1 class="v-page-title">Sign In to Your Budget</h1>
+                <p class="v-page-subtitle">Access your private monthly budget, expenses, and savings advisor.</p>
             </div>
 
-            <form method="POST" action="{{ url_for('auth.login', next=request.args.get('next')) }}" novalidate>
-                {{ form.csrf_token }}
+            <form method="POST" action="{{ url_for('finance.login', next=request.args.get('next', '')) }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
                 <div class="mb-3">
                     <label for="username" class="form-label">Username or Email</label>
-                    {{ form.username(class="form-control" + (" is-invalid" if form.username.errors else ""), placeholder="username or email@college.edu", id="username", autofocus=True) }}
-                    {% for error in form.username.errors %}
-                        <div class="text-danger small mt-1">{{ error }}</div>
-                    {% endfor %}
+                    <input type="text" id="username" name="username" class="form-control"
+                           value="{{ identifier or '' }}" placeholder="Enter your username or email" autofocus required>
                 </div>
 
                 <div class="mb-3">
                     <label for="loginPassword" class="form-label">Password</label>
                     <div class="input-group">
-                        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else ""), placeholder="Enter your password", id="loginPassword") }}
+                        <input type="password" id="loginPassword" name="password" class="form-control"
+                               placeholder="Enter your password" required>
                         <button class="btn btn-outline-secondary toggle-password-btn" type="button" data-target="loginPassword" aria-label="Toggle password visibility">
                             <i class="bi bi-eye"></i>
                         </button>
                     </div>
-                    {% for error in form.password.errors %}
-                        <div class="text-danger small mt-1">{{ error }}</div>
-                    {% endfor %}
                 </div>
 
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div class="form-check">
-                        {{ form.remember_me(class="form-check-input", id="rememberMe") }}
+                        <input type="checkbox" class="form-check-input" id="rememberMe" name="remember_me" value="1">
                         <label class="form-check-label small text-muted" for="rememberMe">Remember session</label>
                     </div>
                     <span class="text-muted" style="font-size:0.74rem;">5-attempt lockout active</span>
                 </div>
 
-                <div class="d-grid">
-                    {{ form.submit(class="btn-v-primary py-2 w-100") }}
-                </div>
+                <button type="submit" class="btn-v-primary py-2 w-100">
+                    <i class="bi bi-box-arrow-in-right"></i> Sign In
+                </button>
             </form>
 
-            <!-- Student Sandbox Demo Option Only -->
             <div class="my-4 d-flex align-items-center gap-2">
                 <hr class="flex-grow-1 m-0" style="border-color:var(--v-border);">
-                <span class="text-muted" style="font-size:0.72rem;">OR EXPLORE AS STUDENT</span>
+                <span class="text-muted" style="font-size:0.72rem;">OR JUST EXPLORE FIRST</span>
                 <hr class="flex-grow-1 m-0" style="border-color:var(--v-border);">
             </div>
 
-            <form method="POST" action="{{ url_for('auth.demo_login', role='student') }}">
+            <form method="POST" action="{{ url_for('finance.demo_login') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button type="submit" class="btn-v-secondary w-100 py-2">
-                    <i class="bi bi-mortarboard"></i> Launch Student Demo
+                    <i class="bi bi-stars"></i> Try Sample Data Demo
                 </button>
             </form>
 
             <div class="text-center small mt-4 pt-3 border-top" style="border-color:var(--v-border)!important;">
-                <span class="text-muted">New student?</span>
-                <a href="{{ url_for('auth.register') }}" class="text-white fw-medium ms-1">Create a student account &rarr;</a>
+                <span class="text-muted">New user?</span>
+                <a href="{{ url_for('finance.signup') }}" class="text-white fw-medium ms-1">Create a free account &rarr;</a>
             </div>
         </div>
     </div>

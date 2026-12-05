@@ -1,3 +1,0 @@
-"""
-Granthify - Routes Package Initialization
-"""

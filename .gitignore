@@ -12,11 +12,12 @@ ENV/
 # Environment variables & secrets (Never commit secrets!)
 .env
 
-# Database instances (Local dev SQLite)
+# Database & JSON runtime instances
 *.db
 *.sqlite3
 instance/*.db
 !instance/.gitkeep
+data/finance_data.json
 
 # Testing & Coverage
 .pytest_cache/

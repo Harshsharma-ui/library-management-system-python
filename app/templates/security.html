@@ -1,21 +1,20 @@
 {% extends "base.html" %}
 
-{% block title %}Firewall & Security Telemetry - Granthify{% endblock %}
-{% block topbar_context %}Security{% endblock %}
+{% block title %}Security Center - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Security Center{% endblock %}
 
 {% block content %}
 <div class="v-page-header">
     <div>
-        <h1 class="v-page-title">Firewall &amp; Security Telemetry</h1>
-        <p class="v-page-subtitle">Real-time defense architecture, intrusion telemetry, and live cryptographic controls.</p>
+        <h1 class="v-page-title">System Security &amp; Privacy Center</h1>
+        <p class="v-page-subtitle">Active authentication defenses, brute-force protection telemetry, and zero-credential privacy controls.</p>
     </div>
     <div class="d-flex gap-2">
-        {% if current_user.is_authenticated and current_user.role == 'admin' %}
-            <a href="{{ url_for('admin.activity_logs') }}" class="btn-v-primary">
-                <i class="bi bi-terminal"></i> Full Audit Logs
-            </a>
-        {% elif not current_user.is_authenticated %}
-            <a href="{{ url_for('auth.login') }}" class="btn-v-primary">Sign In</a>
+        {% if current_account.is_authenticated %}
+            <a href="{{ url_for('finance.dashboard') }}" class="btn-v-primary">Back to Dashboard</a>
+        {% else %}
+            <a href="{{ url_for('finance.login') }}" class="btn-v-primary">Sign In</a>
+            <a href="{{ url_for('finance.signup') }}" class="btn-v-secondary">Create Account</a>
         {% endif %}
     </div>
 </div>
@@ -26,7 +25,7 @@
         <div class="stat-card">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="stat-number">{{ total_logs }}</div>
+                    <div class="stat-number">{{ telemetry.total_logs }}</div>
                     <div class="stat-label">Audit Events Logged</div>
                 </div>
                 <span class="v-ring v-ring-blue"></span>
@@ -37,7 +36,7 @@
         <div class="stat-card">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="stat-number">{{ successful_logins }}</div>
+                    <div class="stat-number">{{ telemetry.successful_logins }}</div>
                     <div class="stat-label">Verified Sessions</div>
                 </div>
                 <span class="v-ring v-ring-green"></span>
@@ -48,7 +47,7 @@
         <div class="stat-card">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="stat-number">{{ failed_attempts }}</div>
+                    <div class="stat-number">{{ telemetry.failed_attempts }}</div>
                     <div class="stat-label">Blocked Auth Attempts</div>
                 </div>
                 <span class="v-ring v-ring-amber"></span>
@@ -59,7 +58,7 @@
         <div class="stat-card">
             <div class="d-flex justify-content-between align-items-start">
                 <div>
-                    <div class="stat-number">{{ locked_accounts }}</div>
+                    <div class="stat-number">{{ telemetry.locked_accounts }}</div>
                     <div class="stat-label">Active Lockouts</div>
                 </div>
                 <span class="v-ring v-ring-red"></span>
@@ -69,30 +68,27 @@
 </div>
 
 <div class="row g-4">
-    <!-- Left: Interactive Password Policy & Defense Check -->
+    <!-- Left: Interactive Password Policy & Recent Events -->
     <div class="col-lg-5 d-flex flex-column gap-3">
         <div class="v-card">
             <div class="v-card-header">
-                <h2 class="v-section-title">Password Entropy Tester</h2>
+                <h2 class="v-section-title">Password Strength Tester</h2>
                 <span class="v-pill">Client-Side Check</span>
             </div>
             <div class="v-card-body">
                 <p class="text-muted small mb-3">
-                    Test any candidate password against Granthify's Bcrypt (work factor 12) complexity policy before registration.
+                    Test any candidate password against our PBKDF2-SHA256 complexity policy before signing up.
                 </p>
                 <div class="mb-3">
                     <label for="secTestPwd" class="form-label">Candidate Password</label>
-                    <input type="text" id="secTestPwd" class="form-control v-mono" data-pwd-strength="secStrengthMeter" placeholder="Type to analyze entropy...">
+                    <input type="text" id="secTestPwd" class="form-control v-mono" data-pwd-strength="secStrengthMeter" placeholder="Type to check strength...">
                 </div>
                 <div id="secStrengthMeter">
                     <div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.72rem;">
-                        <span class="text-muted">Entropy Check</span>
-                        <span class="text-muted">Awaiting input</span>
+                        <span class="text-muted">Strength Check</span>
+                        <span class="text-muted" data-strength-label>Min 8 chars, upper, lower &amp; digit</span>
                     </div>
                     <div class="v-progress"><div class="v-progress-bar" style="width:0%;"></div></div>
-                </div>
-                <div class="mt-3 pt-3 border-top text-muted" style="border-color:var(--v-border)!important;font-size:0.75rem;">
-                    Policy requires: 8+ characters, 1 uppercase, 1 lowercase, and 1 numeric digit.
                 </div>
             </div>
         </div>
@@ -100,43 +96,42 @@
         <div class="v-card">
             <div class="v-card-header">
                 <h2 class="v-section-title">Latest Security Events</h2>
-                <span class="v-pill">Live Stream</span>
+                <span class="v-pill">Audit Stream</span>
             </div>
             <div class="v-list-container border-0 rounded-0">
-                {% for ev in recent_events %}
+                {% for ev in telemetry.recent_events %}
                     <div class="v-list-row py-2 px-3">
                         <div class="min-w-0">
                             <div class="v-mono text-white" style="font-size:0.76rem;">{{ ev.action }}</div>
-                            <div class="text-muted text-truncate" style="font-size:0.72rem;">{{ ev.username or 'System' }} &bull; {{ ev.timestamp.strftime('%d %b %H:%M') }}</div>
+                            <div class="text-muted text-truncate" style="font-size:0.72rem;">{{ ev.username }} &bull; {{ ev.details }}</div>
                         </div>
-                        <span class="v-pill v-mono">{{ ev.ip_address }}</span>
+                        <span class="v-pill v-mono">{{ ev.ip }}</span>
                     </div>
                 {% else %}
-                    <div class="p-3 text-center text-muted small">No events logged yet.</div>
+                    <div class="p-3 text-center text-muted small">No security events logged yet.</div>
                 {% endfor %}
             </div>
         </div>
     </div>
 
-    <!-- Right: 10-Layer Defense Matrix -->
+    <!-- Right: Defense Matrix -->
     <div class="col-lg-7">
         <div class="v-card">
             <div class="v-card-header">
-                <h2 class="v-section-title">10-Layer Application Defense Matrix</h2>
-                <span class="badge badge-in-stock">All Active</span>
+                <h2 class="v-section-title">Application Security Defense Matrix</h2>
+                <span class="badge badge-healthy">All Active</span>
             </div>
             <div class="v-list-container border-0 rounded-0">
                 {% set controls = [
-                    ('Adaptive Bcrypt Hashing', 'Blowfish-based salted hashing (work factor 12) protecting all stored credentials.', 'Active'),
-                    ('Role-Based Access Control', 'Decorator-enforced Admin & Student isolation returning 403 Forbidden on escalation.', 'Enforced'),
-                    ('SQL Injection Immunity', 'Parameterized SQLAlchemy ORM queries isolating user inputs from execution plans.', 'Verified'),
-                    ('Brute-Force Rate Lockout', 'Automatic 15-minute lockout after 5 consecutive invalid login attempts.', 'Armed'),
-                    ('CSRF Token Validation', 'Flask-WTF cryptographic tokens enforced on every state-mutating POST form.', 'Active'),
+                    ('Salted PBKDF2-SHA256 Hashing', '600,000-iteration salted password hashing protecting every registered account.', 'Active'),
+                    ('Per-User Workspace Isolation', 'Each individual account has its own isolated transactions, budgets, and categories.', 'Enforced'),
+                    ('Brute-Force Rate Lockout', 'Automatic 15-minute lockout after 5 consecutive failed sign-in attempts.', 'Armed'),
+                    ('CSRF Token Validation', 'Cryptographic Flask-WTF tokens validated on every state-changing POST request.', 'Active'),
                     ('XSS Input Sanitization', 'HTML/script tag stripping paired with Jinja2 contextual auto-escaping.', 'Active'),
-                    ('Session Fixation Defense', 'Session identifier regeneration on login plus HTTPOnly & SameSite=Lax cookies.', 'Hardened'),
-                    ('Forensic Audit Logging', 'Immutable ActivityLog and LoginAttempt trails capturing action, actor, and IP.', 'Recording'),
-                    ('Safe Error Handling', 'Custom 403, 404, and 500 views suppressing stack traces and DB internals.', 'Enabled'),
-                    ('CSV Formula Hardening', 'CWE-1236 neutralization on exported spreadsheets (books, fines, audit logs).', 'Active')
+                    ('Session Fixation Defense', 'Session regeneration on login with HTTPOnly & SameSite=Lax cookie flags.', 'Hardened'),
+                    ('Safe Error Handling', 'Custom 403, 404, and 500 views suppressing internal stack traces.', 'Enabled'),
+                    ('CSV Formula Hardening', 'CWE-1236 neutralization preventing spreadsheet formula injection on exports.', 'Active'),
+                    ('Zero Bank Credentials Policy', 'Never stores card numbers, CVVs, PINs, or bank account credentials.', 'Verified')
                 ] %}
                 {% for title, desc, status in controls %}
                     <div class="v-list-row py-2 px-3">

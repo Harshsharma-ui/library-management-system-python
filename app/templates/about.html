@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+
+{% block title %}Group 3 &amp; Architecture - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Group 3 &amp; Architecture{% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Monthly Budget &amp; Savings Advisor</h1>
+        <p class="v-page-subtitle">Group 3 Python Project Architecture, Team Credits, and Privacy Commitment.</p>
+    </div>
+    <a href="{{ url_for('finance.dashboard') if current_account.is_authenticated else url_for('finance.home') }}" class="btn-v-primary">Back Home</a>
+</div>
+
+<div class="row g-4 mb-4">
+    <!-- Group 3 Team Card -->
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Group 3 Members</h2>
+                <span class="v-pill">Python Project</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Enrollment</th>
+                            <th>Student Name</th>
+                            <th>Focus Area</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for member in team %}
+                            <tr>
+                                <td><span class="v-pill v-mono">{{ member.enrollment }}</span></td>
+                                <td class="fw-semibold text-white">{{ member.name }}</td>
+                                <td class="small text-muted">{{ member.role }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Privacy & DataFrame Telemetry Card -->
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Privacy &amp; DataFrame Engine</h2>
+                <span class="badge badge-healthy">Zero Bank Credentials</span>
+            </div>
+            <div class="v-card-body">
+                <p class="small text-muted mb-3">
+                    This tracker strictly avoids collecting bank account numbers, card credentials, CVVs, or banking passwords. It starts pre-loaded with multi-month sample JSON data stored via File I/O.
+                </p>
+                <div class="p-3 rounded mb-2" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                    <div class="d-flex justify-content-between small mb-1">
+                        <span class="text-muted">Active DataFrame Shape</span>
+                        <span class="v-mono text-white">{{ df_shape[0] }} rows &times; {{ df_shape[1] }} columns</span>
+                    </div>
+                    <div class="small text-muted">
+                        Columns: <span class="v-mono text-white">{{ df_columns|join(', ') }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Python Concepts Matrix -->
+<div class="v-card">
+    <div class="v-card-header">
+        <h2 class="v-section-title">Python Concepts Implemented</h2>
+    </div>
+    <div class="v-list-container border-0 rounded-0">
+        {% set concepts = [
+            ('Numbers & Arithmetic', 'Float & integer arithmetic for monthly totals, balances, savings rate %, and category ratios.'),
+            ('Lists, Dictionaries & Tuples', 'Lists of transactions, dictionary category lookups, and immutable DEFAULT_CATEGORIES & PROJECT_TEAM tuples.'),
+            ('Functions & Modular Design', 'Pure helper functions for parsing positive amounts, validating ISO dates, and CSV sanitization.'),
+            ('Object-Oriented Programming (OOP)', 'Inheritance hierarchy (Transaction -> IncomeRecord, ExpenseRecord) plus Category, FinanceStore, SavingsAdvisor.'),
+            ('DataFrame Operations', 'Custom FinanceDataFrame supporting .filter(), .where(), .groupby_sum(), .sort_values(), .sum(), and .to_csv().'),
+            ('Conditional Statements', 'Multi-tier budget alerts (Healthy <75%, Warning 75-99%, Exceeded >=100%) and 50/30/20 advisor rules.'),
+            ('Exception Handling', 'try/except blocks covering File I/O, JSON decoding, numeric validation, date parsing, and zero-division guards.'),
+            ('File I/O & CSV Export', 'Persistent JSON storage (data/finance_data.json & /tmp on serverless) plus downloadable CSV reports.')
+        ] %}
+        {% for name, desc in concepts %}
+            <div class="v-list-row py-2">
+                <div>
+                    <div class="fw-semibold text-white">{{ name }}</div>
+                    <div class="small text-muted">{{ desc }}</div>
+                </div>
+                <span class="badge badge-healthy">Implemented</span>
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

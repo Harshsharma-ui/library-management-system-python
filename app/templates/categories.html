@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Categories - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Manage Categories{% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Manage Categories</h1>
+        <p class="v-page-subtitle">Create custom income or expense categories and adjust default monthly caps.</p>
+    </div>
+    <span class="v-pill">Active Month: {{ active_month }}</span>
+</div>
+
+<div class="row g-4">
+    <!-- Add Category Form -->
+    <div class="col-lg-4">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Create New Category</h2>
+            </div>
+            <div class="v-card-body">
+                <form method="POST" action="{{ url_for('finance.manage_categories') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="action" value="add">
+
+                    <div class="mb-3">
+                        <label for="name" class="form-label">Category Name *</label>
+                        <input type="text" id="name" name="name" class="form-control" placeholder="e.g. Travel & Trips" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="type" class="form-label">Category Type *</label>
+                        <select id="type" name="type" class="form-select">
+                            <option value="expense">Expense Category</option>
+                            <option value="income">Income Category</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="default_limit" class="form-label">Default Monthly Cap (₹)</label>
+                        <input type="number" step="any" min="0" id="default_limit" name="default_limit" class="form-control v-mono" value="2000">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="icon" class="form-label">Icon Style</label>
+                        <select id="icon" name="icon" class="form-select">
+                            <option value="bi-tag">Tag</option>
+                            <option value="bi-airplane">Travel</option>
+                            <option value="bi-cart">Shopping</option>
+                            <option value="bi-cpu">Tech &amp; Gadgets</option>
+                            <option value="bi-gift">Gifts</option>
+                            <option value="bi-piggy-bank">Savings Goal</option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn-v-primary w-100 py-2">
+                        <i class="bi bi-plus-lg"></i> Add Category
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Expense & Income Categories Lists -->
+    <div class="col-lg-8 d-flex flex-column gap-4">
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Expense Categories ({{ expense_cats|length }})</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>{{ active_month }} Spend</th>
+                            <th>Default Monthly Cap (₹)</th>
+                            <th class="text-end">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in expense_cats %}
+                            <tr>
+                                <td>
+                                    <i class="bi {{ c.icon }} me-2 text-muted"></i>
+                                    <span class="fw-medium text-white">{{ c.name }}</span>
+                                </td>
+                                <td class="v-mono">₹{{ "{:,.0f}".format(month_spent.get(c.name, 0)) }}</td>
+                                <td>
+                                    <form method="POST" action="{{ url_for('finance.manage_categories') }}" class="d-flex gap-1 align-items-center">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="update_limit">
+                                        <input type="hidden" name="name" value="{{ c.name }}">
+                                        <input type="number" step="any" min="0" name="default_limit" value="{{ '%g' % c.default_limit }}" class="form-control form-control-sm v-mono" style="width:105px;">
+                                        <button type="submit" class="btn-v-secondary py-1 px-2" style="font-size:0.74rem;">Save</button>
+                                    </form>
+                                </td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ url_for('finance.manage_categories') }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="name" value="{{ c.name }}">
+                                        <input type="hidden" name="type" value="expense">
+                                        <button type="submit" class="btn-v-danger py-1 px-2" title="Delete unused category"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="v-card">
+            <div class="v-card-header">
+                <h2 class="v-section-title">Income Categories ({{ income_cats|length }})</h2>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>{{ active_month }} Earned</th>
+                            <th class="text-end">Delete</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in income_cats %}
+                            <tr>
+                                <td>
+                                    <i class="bi {{ c.icon }} me-2 text-muted"></i>
+                                    <span class="fw-medium text-white">{{ c.name }}</span>
+                                </td>
+                                <td class="v-mono text-success">₹{{ "{:,.0f}".format(month_earned.get(c.name, 0)) }}</td>
+                                <td class="text-end">
+                                    <form method="POST" action="{{ url_for('finance.manage_categories') }}" class="d-inline">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="hidden" name="action" value="delete">
+                                        <input type="hidden" name="name" value="{{ c.name }}">
+                                        <input type="hidden" name="type" value="income">
+                                        <button type="submit" class="btn-v-danger py-1 px-2" title="Delete unused category"><i class="bi bi-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

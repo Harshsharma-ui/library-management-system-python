@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}{{ code }} {{ title }} - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Error {{ code }}{% endblock %}
+
+{% block content %}
+<div style="max-width: 520px; margin: 2.5rem auto;">
+    <div class="v-card">
+        <div class="v-card-body p-4 text-center">
+            <span class="v-pill mb-3">HTTP {{ code }}</span>
+            <h1 class="v-page-title fs-3 mb-2">{{ title }}</h1>
+            <p class="text-muted small mb-4">{{ message }}</p>
+            <a href="{{ url_for('finance.dashboard') if current_account.is_authenticated else url_for('finance.home') }}" class="btn-v-primary">Return Home</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

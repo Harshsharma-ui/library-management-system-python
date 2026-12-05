@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+
+{% block title %}Monthly Budget &amp; Savings Advisor{% endblock %}
+{% block topbar_context %}Welcome{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<section class="g-hero-banner">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-7">
+            <div class="d-inline-flex flex-wrap align-items-center gap-2 mb-2">
+                <span class="badge badge-healthy">Simple Money Tracker</span>
+                <span class="v-pill"><i class="bi bi-shield-lock me-1"></i> Private Account &bull; No Bank Logins</span>
+            </div>
+            <h1 class="v-page-title fs-2 mb-2">Know Where Your Money Goes Every Month</h1>
+            <p class="v-page-subtitle mb-3" style="max-width:620px;">
+                Built for everyday users — even if you have never used a finance app before. Record what you earn, set a comfortable monthly spending limit, and get clear alerts before you overspend.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ url_for('finance.signup') }}" class="btn-v-primary py-2 px-3">
+                    <i class="bi bi-person-plus"></i> Create Free Account
+                </a>
+                <a href="{{ url_for('finance.login') }}" class="btn-v-secondary py-2 px-3">
+                    <i class="bi bi-box-arrow-in-right"></i> Sign In
+                </a>
+                <form method="POST" action="{{ url_for('finance.demo_login') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn-v-secondary py-2 px-3">
+                        <i class="bi bi-stars"></i> See How It Works (Sample Data)
+                    </button>
+                </form>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="v-card">
+                <div class="v-card-header py-2">
+                    <h2 class="v-section-title">What Happens When You Sign Up?</h2>
+                    <span class="badge badge-healthy">Clean Slate</span>
+                </div>
+                <div class="v-card-body py-3 d-flex flex-column gap-2">
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="v-step-num">1</span>
+                        <div>
+                            <div class="fw-semibold text-white small">Starts Completely Empty (₹0)</div>
+                            <div class="text-muted" style="font-size:0.78rem;">No pre-filled stranger's income. Your workspace only holds numbers you enter.</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="v-step-num">2</span>
+                        <div>
+                            <div class="fw-semibold text-white small">Optional Sample Data Anytime</div>
+                            <div class="text-muted" style="font-size:0.78rem;">Click <strong>Sample Data &amp; Guide</strong> on the left menu anytime to see a full example.</div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start gap-2">
+                        <span class="v-step-num">3</span>
+                        <div>
+                            <div class="fw-semibold text-white small">Protected Personal Access</div>
+                            <div class="text-muted" style="font-size:0.78rem;">Salted password hashing, 5-attempt lockout, and zero bank credentials required.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Beginner-Friendly 3-Step Guide -->
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="v-step-num">1</span>
+                <span class="fw-semibold text-white">Add Money You Receive</span>
+            </div>
+            <p class="text-muted small mb-0">
+                Log your monthly salary, internship stipend, pocket money, or freelance earnings in seconds.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="v-step-num">2</span>
+                <span class="fw-semibold text-white">Set Your Monthly Limit</span>
+            </div>
+            <p class="text-muted small mb-0">
+                Choose the maximum amount you want to spend this month — overall and for essentials like Food or Rent.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+                <span class="v-step-num">3</span>
+                <span class="fw-semibold text-white">Track &amp; Save Confidently</span>
+            </div>
+            <p class="text-muted small mb-0">
+                See clearly how much budget is left, get automatic warnings near limits, and export Excel-ready CSV reports.
+            </p>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Strip: Sample Preview Link & Security Posture -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title"><i class="bi bi-stars me-2"></i>New to Budget Apps?</h2>
+                <span class="v-pill">Interactive Tour</span>
+            </div>
+            <div class="v-card-body">
+                <p class="text-muted small mb-3">
+                    Not sure where to start? Open the <strong>Sample Data &amp; Guide</strong> from the left sidebar to inspect a realistic 3-month student/young-professional budget, or launch the interactive demo in one click.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="{{ url_for('finance.sample_data_guide') }}" class="btn-v-secondary">
+                        <i class="bi bi-journal-text"></i> View Sample Data &amp; Guide
+                    </a>
+                    <form method="POST" action="{{ url_for('finance.demo_login') }}" class="d-inline">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn-v-primary">
+                            <i class="bi bi-play-fill"></i> Try Live Demo
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title"><i class="bi bi-shield-check me-2"></i>System Security &amp; Privacy</h2>
+                <a href="{{ url_for('finance.security_center') }}" class="btn-v-ghost py-1 px-2" style="font-size:0.75rem;">Security Center &rarr;</a>
+            </div>
+            <div class="v-card-body">
+                <div class="v-telemetry-row">
+                    <span class="d-flex align-items-center gap-2 text-muted">
+                        <span class="v-ring v-ring-green"></span> Salted Password Hashing
+                    </span>
+                    <span class="v-mono text-white small">PBKDF2-SHA256</span>
+                </div>
+                <div class="v-telemetry-row">
+                    <span class="d-flex align-items-center gap-2 text-muted">
+                        <span class="v-ring v-ring-amber"></span> Brute-Force Login Lockout
+                    </span>
+                    <span class="v-mono text-white small">5 Attempts / 15 Min</span>
+                </div>
+                <div class="v-telemetry-row">
+                    <span class="d-flex align-items-center gap-2 text-muted">
+                        <span class="v-ring v-ring-blue"></span> Bank Credentials Collected
+                    </span>
+                    <span class="v-mono text-success small">None (Zero)</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

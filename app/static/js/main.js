@@ -1,14 +1,14 @@
 /**
- * Granthify - Client Application Controller
- * Manages 3-mode theming (Light Ivory/Yellow/Green, Dark Black-Gray/White, Dark Black-White/Green),
- * Book Preview & Sample Reader modal, Command Palette (Ctrl+K), and live filtering.
+ * Monthly Budget and Savings Advisor - Frontend Controller
+ * Handles 3-theme switching, password strength & visibility, live budget helpers,
+ * live table filtering, Command Palette (Ctrl+K), and Chart.js visualizations.
  */
 
 document.addEventListener('DOMContentLoaded', function () {
-    // 1. Theme Initialization & Switchers
+    // 1. Theme Switcher (Light Off-White/Yellow/Green, Dark Black-Gray/White, Dark Black-White/Green)
     function getSavedDarkVariant() {
         try {
-            const v = localStorage.getItem('granthify_dark_variant');
+            const v = localStorage.getItem('budget_dark_variant');
             return (v === 'dark-emerald' || v === 'dark-mono') ? v : 'dark-mono';
         } catch (e) {
             return 'dark-mono';
@@ -23,23 +23,15 @@ document.addEventListener('DOMContentLoaded', function () {
         html.setAttribute('data-bs-theme', chosen === 'light' ? 'light' : 'dark');
 
         try {
-            localStorage.setItem('granthify_theme', chosen);
-            if (chosen !== 'light') {
-                localStorage.setItem('granthify_dark_variant', chosen);
-            }
+            localStorage.setItem('budget_theme', chosen);
+            if (chosen !== 'light') localStorage.setItem('budget_dark_variant', chosen);
         } catch (e) {}
 
-        // Update 1-click toggle icon
         const toggleIcon = document.getElementById('themeToggleIcon');
         const toggleLabel = document.getElementById('themeToggleLabel');
-        if (toggleIcon) {
-            toggleIcon.className = chosen === 'light' ? 'bi bi-moon-stars' : 'bi bi-sun';
-        }
-        if (toggleLabel) {
-            toggleLabel.textContent = chosen === 'light' ? 'Dark' : 'Light';
-        }
+        if (toggleIcon) toggleIcon.className = chosen === 'light' ? 'bi bi-moon-stars' : 'bi bi-sun';
+        if (toggleLabel) toggleLabel.textContent = chosen === 'light' ? 'Dark' : 'Light';
 
-        // Mark active theme option in dropdown
         document.querySelectorAll('[data-set-theme]').forEach(function (el) {
             el.classList.toggle('active', el.getAttribute('data-set-theme') === chosen);
         });
@@ -47,21 +39,15 @@ document.addEventListener('DOMContentLoaded', function () {
 
     (function initTheme() {
         let initial = 'dark-mono';
-        try {
-            initial = localStorage.getItem('granthify_theme') || 'dark-mono';
-        } catch (e) {}
+        try { initial = localStorage.getItem('budget_theme') || 'dark-mono'; } catch (e) {}
         applyTheme(initial);
     })();
 
     const themeToggleBtn = document.getElementById('themeToggleBtn');
     if (themeToggleBtn) {
         themeToggleBtn.addEventListener('click', function () {
-            const current = document.documentElement.getAttribute('data-theme') || 'dark-mono';
-            if (current === 'light') {
-                applyTheme(getSavedDarkVariant());
-            } else {
-                applyTheme('light');
-            }
+            const cur = document.documentElement.getAttribute('data-theme') || 'dark-mono';
+            applyTheme(cur === 'light' ? getSavedDarkVariant() : 'light');
         });
     }
 
@@ -72,20 +58,67 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     });
 
-    // 2. Auto-dismiss flash alerts
+    // 2. Password Visibility Toggles & Live Password Strength Meter
+    document.querySelectorAll('.toggle-password-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const targetId = this.getAttribute('data-target');
+            const input = document.getElementById(targetId);
+            if (!input) return;
+            const icon = this.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) icon.className = 'bi bi-eye-slash';
+            } else {
+                input.type = 'password';
+                if (icon) icon.className = 'bi bi-eye';
+            }
+        });
+    });
+
+    document.querySelectorAll('[data-pwd-strength]').forEach(function (pwdInput) {
+        const meterId = pwdInput.getAttribute('data-pwd-strength');
+        const meterEl = document.getElementById(meterId);
+        if (!meterEl) return;
+        const bar = meterEl.querySelector('.v-progress-bar');
+        const label = meterEl.querySelector('[data-strength-label]');
+
+        pwdInput.addEventListener('input', function () {
+            const val = this.value || '';
+            let score = 0;
+            if (val.length >= 8) score += 25;
+            if (/[A-Z]/.test(val)) score += 25;
+            if (/[a-z]/.test(val)) score += 25;
+            if (/[0-9]/.test(val)) score += 25;
+
+            if (bar) {
+                bar.style.width = score + '%';
+                if (score < 50) bar.style.background = 'var(--v-red)';
+                else if (score < 100) bar.style.background = 'var(--v-amber)';
+                else bar.style.background = 'var(--v-green)';
+            }
+            if (label) {
+                if (!val) label.textContent = 'Min 8 chars, upper, lower & digit';
+                else if (score < 50) label.textContent = 'Weak (needs upper, lower & digit)';
+                else if (score < 100) label.textContent = 'Almost there...';
+                else label.textContent = 'Strong password';
+            }
+        });
+    });
+
+    // 3. Auto-dismiss flash alerts
     document.querySelectorAll('.alert-dismissible').forEach(function (alertEl) {
         setTimeout(function () {
             try {
                 const bsAlert = bootstrap.Alert.getOrCreateInstance(alertEl);
                 if (bsAlert) bsAlert.close();
             } catch (e) {}
-        }, 5500);
+        }, 6500);
     });
 
-    // 3. Client-side instant table filtering
-    const liveTableSearch = document.getElementById('liveTableSearch');
-    if (liveTableSearch) {
-        liveTableSearch.addEventListener('input', function () {
+    // 4. Instant Table Filter
+    const liveSearch = document.getElementById('liveTableSearch');
+    if (liveSearch) {
+        liveSearch.addEventListener('input', function () {
             const q = this.value.toLowerCase().trim();
             document.querySelectorAll('#filterableTable tbody tr').forEach(function (row) {
                 row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
@@ -93,393 +126,246 @@ document.addEventListener('DOMContentLoaded', function () {
         });
     }
 
-    // 4. Password visibility toggle
-    document.querySelectorAll('.toggle-password-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const targetId = this.getAttribute('data-target');
-            const input = document.getElementById(targetId);
-            if (!input) return;
-            const isPwd = input.type === 'password';
-            input.type = isPwd ? 'text' : 'password';
-            this.innerHTML = isPwd ? '<i class="bi bi-eye-slash"></i>' : '<i class="bi bi-eye"></i>';
-        });
-    });
-
-    // 5. Sidebar "Find" quick navigation filter
+    // 5. Sidebar "Find" Filter
     document.querySelectorAll('.v-sidebar-find-input').forEach(function (inputEl) {
         inputEl.addEventListener('input', function () {
             const q = this.value.toLowerCase().trim();
-            const navContainer = this.closest('.v-sidebar, .offcanvas-body');
-            if (!navContainer) return;
-            navContainer.querySelectorAll('.v-nav-link').forEach(function (link) {
-                const label = link.textContent.toLowerCase();
-                link.style.display = label.includes(q) ? 'flex' : 'none';
+            const container = this.closest('.v-sidebar, .offcanvas-body');
+            if (!container) return;
+            container.querySelectorAll('.v-nav-link').forEach(function (link) {
+                link.style.display = link.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
             });
         });
     });
 
-    // 6. Overview List / Grid View Toggle & Discipline Chips Filter
-    const listWrap = document.getElementById('overviewBookList');
-    const gridWrap = document.getElementById('overviewBookGrid');
-    const btnList = document.getElementById('viewToggleList');
-    const btnGrid = document.getElementById('viewToggleGrid');
+    // 6. Live Budget Preview Helpers (on Set Monthly Budget page)
+    const overallInput = document.getElementById('overall_limit');
+    const liveBudgetBox = document.getElementById('liveBudgetSummary');
+    if (overallInput && liveBudgetBox) {
+        const spent = parseFloat(liveBudgetBox.getAttribute('data-spent') || '0') || 0;
+        const remainingEl = document.getElementById('liveBudgetRemaining');
+        const progressEl = document.getElementById('liveBudgetBar');
 
-    function setOverviewMode(mode) {
-        if (!listWrap || !gridWrap) return;
-        if (mode === 'grid') {
-            listWrap.classList.add('d-none');
-            gridWrap.classList.remove('d-none');
-            if (btnGrid) btnGrid.classList.add('active');
-            if (btnList) btnList.classList.remove('active');
-        } else {
-            gridWrap.classList.add('d-none');
-            listWrap.classList.remove('d-none');
-            if (btnList) btnList.classList.add('active');
-            if (btnGrid) btnGrid.classList.remove('active');
+        function updateBudgetPreview() {
+            const cap = parseFloat(overallInput.value || '0') || 0;
+            const rem = cap - spent;
+            if (remainingEl) {
+                if (cap <= 0) {
+                    remainingEl.textContent = 'Enter a cap above';
+                    remainingEl.className = 'v-mono text-muted';
+                } else if (rem >= 0) {
+                    remainingEl.textContent = '₹' + rem.toLocaleString('en-IN', { maximumFractionDigits: 0 }) + ' left';
+                    remainingEl.className = 'v-mono text-success';
+                } else {
+                    remainingEl.textContent = '₹' + Math.abs(rem).toLocaleString('en-IN', { maximumFractionDigits: 0 }) + ' over';
+                    remainingEl.className = 'v-mono text-danger';
+                }
+            }
+            if (progressEl) {
+                const pct = cap > 0 ? Math.min(100, (spent / cap) * 100) : 0;
+                progressEl.style.width = pct.toFixed(1) + '%';
+                if (cap > 0 && spent > cap) progressEl.style.background = 'var(--v-red)';
+                else if (cap > 0 && pct >= 75) progressEl.style.background = 'var(--v-amber)';
+                else progressEl.style.background = 'var(--v-green)';
+            }
         }
-        try { localStorage.setItem('granthify_view_mode', mode); } catch (e) {}
+        overallInput.addEventListener('input', updateBudgetPreview);
     }
 
-    if (btnList && btnGrid && listWrap && gridWrap) {
-        let savedMode = 'list';
-        try { savedMode = localStorage.getItem('granthify_view_mode') || 'list'; } catch (e) {}
-        setOverviewMode(savedMode);
-        btnList.addEventListener('click', () => setOverviewMode('list'));
-        btnGrid.addEventListener('click', () => setOverviewMode('grid'));
-    }
-
-    const overviewSearch = document.getElementById('overviewLiveSearch');
-    const overviewCategory = document.getElementById('overviewCategorySelect');
-    let activeChipCategory = '';
-
-    function filterOverviewBooks() {
-        const q = overviewSearch ? overviewSearch.value.toLowerCase().trim() : '';
-        const selectCat = overviewCategory ? overviewCategory.value.toLowerCase().trim() : '';
-        const cat = activeChipCategory || selectCat;
-        let visibleCount = 0;
-
-        document.querySelectorAll('.v-book-item').forEach(function (item) {
-            const text = (item.getAttribute('data-search') || item.textContent).toLowerCase();
-            const itemCat = (item.getAttribute('data-category') || '').toLowerCase();
-            const matchQ = !q || text.includes(q);
-            const matchCat = !cat || itemCat === cat;
-            if (matchQ && matchCat) {
-                item.style.display = '';
-                visibleCount++;
-            } else {
-                item.style.display = 'none';
+    const fillSuggestedBtn = document.getElementById('fillSuggestedCapsBtn');
+    if (fillSuggestedBtn) {
+        fillSuggestedBtn.addEventListener('click', function () {
+            let total = 0;
+            document.querySelectorAll('[data-suggested-cap]').forEach(function (inp) {
+                const sug = parseFloat(inp.getAttribute('data-suggested-cap') || '0') || 0;
+                inp.value = sug;
+                total += sug;
+            });
+            if (overallInput && total > 0 && !overallInput.value) {
+                overallInput.value = total;
+                overallInput.dispatchEvent(new Event('input'));
             }
         });
-
-        const emptyNotice = document.getElementById('overviewEmptyNotice');
-        if (emptyNotice) {
-            emptyNotice.classList.toggle('d-none', visibleCount > 0);
-        }
     }
 
-    if (overviewSearch) overviewSearch.addEventListener('input', filterOverviewBooks);
-    if (overviewCategory) {
-        overviewCategory.addEventListener('change', function () {
-            activeChipCategory = '';
-            document.querySelectorAll('.g-chip').forEach(c => c.classList.toggle('active', c.getAttribute('data-cat') === ''));
-            filterOverviewBooks();
+    const sumToOverallBtn = document.getElementById('matchOverallToCatsBtn');
+    if (sumToOverallBtn && overallInput) {
+        sumToOverallBtn.addEventListener('click', function () {
+            let total = 0;
+            document.querySelectorAll('.js-cat-cap-input').forEach(function (inp) {
+                total += parseFloat(inp.value || '0') || 0;
+            });
+            if (total > 0) {
+                overallInput.value = Math.round(total);
+                overallInput.dispatchEvent(new Event('input'));
+            }
         });
     }
 
-    document.querySelectorAll('.g-chip').forEach(function (chip) {
-        chip.addEventListener('click', function () {
-            document.querySelectorAll('.g-chip').forEach(c => c.classList.remove('active'));
-            this.classList.add('active');
-            activeChipCategory = (this.getAttribute('data-cat') || '').toLowerCase();
-            if (overviewCategory) overviewCategory.value = this.getAttribute('data-cat') || '';
-            filterOverviewBooks();
-        });
-    });
-
-    // 7. Global Keyboard Shortcuts & Command Palette (Ctrl+K / Cmd+K)
+    // 7. Command Palette (Ctrl+K / Cmd+K)
     const cmdModalEl = document.getElementById('commandPaletteModal');
     const cmdInput = document.getElementById('cmdPaletteInput');
-    let cmdModalInstance = null;
+    let cmdModal = null;
     if (cmdModalEl && typeof bootstrap !== 'undefined') {
-        cmdModalInstance = new bootstrap.Modal(cmdModalEl);
+        cmdModal = new bootstrap.Modal(cmdModalEl);
         cmdModalEl.addEventListener('shown.bs.modal', function () {
             if (cmdInput) {
                 cmdInput.focus();
-                cmdInput.select();
-                runCommandSearch(cmdInput.value);
+                runCmdSearch(cmdInput.value);
             }
         });
     }
 
-    document.querySelectorAll('[data-open-cmd]').forEach(function (trigger) {
-        trigger.addEventListener('click', function () {
-            if (cmdModalInstance) cmdModalInstance.show();
+    document.querySelectorAll('[data-open-cmd]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            if (cmdModal) cmdModal.show();
         });
     });
 
     document.addEventListener('keydown', function (e) {
         const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
-        const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable);
-
+        const typing = tag === 'input' || tag === 'textarea' || tag === 'select';
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
             e.preventDefault();
-            if (cmdModalInstance) cmdModalInstance.show();
-            return;
-        }
-
-        if (!isTyping && e.key === '/') {
-            const target = document.getElementById('overviewLiveSearch') || document.getElementById('liveTableSearch');
-            if (target) {
+            if (cmdModal) cmdModal.show();
+        } else if (!typing && e.key.toLowerCase() === 'f') {
+            const sf = document.querySelector('.v-sidebar .v-sidebar-find-input');
+            if (sf && window.innerWidth >= 992) {
                 e.preventDefault();
-                target.focus();
-            } else if (cmdModalInstance) {
-                e.preventDefault();
-                cmdModalInstance.show();
-            }
-        }
-
-        if (!isTyping && e.key.toLowerCase() === 'f') {
-            const sidebarFind = document.querySelector('.v-sidebar .v-sidebar-find-input');
-            if (sidebarFind && window.innerWidth >= 992) {
-                e.preventDefault();
-                sidebarFind.focus();
+                sf.focus();
             }
         }
     });
 
-    const cmdResults = document.getElementById('cmdBookResults');
-    let searchTimer = null;
+    const cmdResults = document.getElementById('cmdTxResults');
+    let timer = null;
 
-    function runCommandSearch(query) {
+    function runCmdSearch(q) {
         if (!cmdResults) return;
-        fetch('/api/search?q=' + encodeURIComponent(query || ''))
-            .then(r => r.json())
+        const isAuth = document.body.getAttribute('data-authenticated') === '1';
+        if (!isAuth) {
+            cmdResults.innerHTML = '<div class="text-center py-2 text-muted small">Sign in or open Sample Demo to search entries.</div>';
+            return;
+        }
+        fetch('/api/search?q=' + encodeURIComponent(q || ''))
+            .then(r => {
+                if (!r.ok) return { transactions: [] };
+                return r.json();
+            })
             .then(data => {
-                if (!data.books || data.books.length === 0) {
-                    cmdResults.innerHTML = '<div class="text-center py-3 text-muted small">No books matching "' + escapeHtml(query) + '"</div>';
+                if (!data.transactions || data.transactions.length === 0) {
+                    cmdResults.innerHTML = '<div class="text-center py-2 text-muted small">No matching entries.</div>';
                     return;
                 }
-                cmdResults.innerHTML = data.books.map(function (b) {
-                    const availBadge = b.available > 0
-                        ? '<span class="badge badge-in-stock">' + b.available + ' avail</span>'
-                        : '<span class="badge badge-out-stock">Out</span>';
+                cmdResults.innerHTML = data.transactions.map(function (tx) {
+                    const sign = tx.tx_type === 'income' ? '+' : '-';
+                    const cls = tx.tx_type === 'income' ? 'text-success' : 'text-danger';
+                    const dest = tx.tx_type === 'income' ? '/income' : '/expense';
                     return (
-                        '<div class="v-cmd-item cmd-book-row" data-book-id="' + b.id + '">' +
-                            '<div class="d-flex align-items-center gap-2 text-truncate me-2">' +
-                                '<i class="bi bi-book text-muted"></i>' +
-                                '<div class="text-truncate">' +
-                                    '<div class="fw-medium small text-white text-truncate">' + escapeHtml(b.title) + '</div>' +
-                                    '<div class="text-muted" style="font-size:0.72rem;">' + escapeHtml(b.author) + ' &bull; ' + escapeHtml(b.isbn) + '</div>' +
-                                '</div>' +
+                        '<a href="' + dest + '?month=' + encodeURIComponent(tx.month) + '" class="v-cmd-item">' +
+                            '<div class="text-truncate me-2">' +
+                                '<div class="fw-medium small text-white text-truncate">' + escapeHtml(tx.title) + '</div>' +
+                                '<div class="text-muted" style="font-size:0.72rem;">' + escapeHtml(tx.category) + ' &bull; ' + escapeHtml(tx.date) + '</div>' +
                             '</div>' +
-                            '<div class="d-flex align-items-center gap-2 flex-shrink-0">' +
-                                availBadge +
-                                '<span class="v-kbd">Read</span>' +
-                            '</div>' +
-                        '</div>'
+                            '<span class="v-mono small fw-semibold ' + cls + '">' + sign + '₹' + Number(tx.amount).toLocaleString('en-IN') + '</span>' +
+                        '</a>'
                     );
                 }).join('');
-
-                cmdResults.querySelectorAll('.cmd-book-row').forEach(function (row) {
-                    row.addEventListener('click', function () {
-                        const bid = this.getAttribute('data-book-id');
-                        if (cmdModalInstance) cmdModalInstance.hide();
-                        openBookPreviewById(bid, 'overview');
-                    });
-                });
             })
-            .catch(() => {
-                cmdResults.innerHTML = '<div class="text-center py-2 text-muted small">Quick catalog search unavailable.</div>';
-            });
+            .catch(() => {});
     }
 
     if (cmdInput) {
         cmdInput.addEventListener('input', function () {
-            clearTimeout(searchTimer);
+            clearTimeout(timer);
             const val = this.value;
-            searchTimer = setTimeout(() => runCommandSearch(val), 180);
+            timer = setTimeout(() => runCmdSearch(val), 180);
         });
     }
 
-    // 8. Book Preview & Sample Reader Modal Triggers
-    document.querySelectorAll('.js-inspect-book').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
-            e.preventDefault();
-            const bookId = this.getAttribute('data-book-id');
-            const initialTab = this.getAttribute('data-initial-tab') || 'overview';
-            if (bookId) {
-                openBookPreviewById(bookId, initialTab);
-            }
-        });
-    });
-
-    // 9. Student Digital Library Pass QR Generation
-    const passQrContainer = document.getElementById('libraryPassQr');
-    if (passQrContainer) {
-        const seedStr = passQrContainer.getAttribute('data-qr-seed') || 'GRANTHIFY-STUDENT';
-        passQrContainer.innerHTML = generateDeterministicQrSvg(seedStr, 108);
-    }
-
-    // 10. Password Strength Live Analyzer
-    document.querySelectorAll('[data-pwd-strength]').forEach(function (input) {
-        const meterId = input.getAttribute('data-pwd-strength');
-        const meterEl = document.getElementById(meterId);
-        if (!meterEl) return;
-        input.addEventListener('input', function () {
-            updatePasswordStrengthMeter(this.value, meterEl);
-        });
-    });
+    // 8. Initialize Charts if present on page
+    renderFinanceCharts();
 });
 
-let readerPages = [];
-let readerPageIndex = 0;
+function renderFinanceCharts() {
+    if (typeof Chart === 'undefined') return;
 
-/**
- * Fetch and display Book Details, Table of Contents (Index), and Multi-Page Chapter 1 Sample
- */
-function openBookPreviewById(bookId, initialTab) {
-    const modalEl = document.getElementById('bookInspectModal');
-    if (!modalEl || typeof bootstrap === 'undefined') return;
-
-    fetch('/api/book/' + encodeURIComponent(bookId) + '/preview')
-        .then(r => r.json())
-        .then(book => {
-            if (book.error) return;
-            document.getElementById('inspectTitle').textContent = book.title;
-            document.getElementById('inspectAuthor').textContent = 'By ' + book.author;
-            document.getElementById('inspectCategory').textContent = book.category;
-            document.getElementById('inspectIsbn').textContent = book.isbn;
-            document.getElementById('inspectShelf').textContent = book.shelf || 'General';
-            document.getElementById('inspectDesc').textContent = book.description || 'No synopsis available.';
-            document.getElementById('inspectStockText').textContent = book.available + ' of ' + book.total + ' copies available';
-
-            const pct = book.total > 0 ? Math.round((book.available / book.total) * 100) : 0;
-            const bar = document.getElementById('inspectStockBar');
-            bar.style.width = pct + '%';
-            bar.style.backgroundColor = book.available > 0 ? 'var(--v-green)' : 'var(--v-red)';
-
-            // Populate Table of Contents (Index)
-            const tocEl = document.getElementById('inspectTocText');
-            if (tocEl) {
-                tocEl.textContent = book.toc || 'Index not provided.';
+    const catCanvas = document.getElementById('categorySpendChart');
+    if (catCanvas) {
+        try {
+            const labels = JSON.parse(catCanvas.getAttribute('data-labels') || '[]');
+            const spent = JSON.parse(catCanvas.getAttribute('data-spent') || '[]');
+            const budgets = JSON.parse(catCanvas.getAttribute('data-budgets') || '[]');
+            const hasValues = spent.some(v => v > 0) || budgets.some(v => v > 0);
+            if (labels.length > 0 && hasValues) {
+                new Chart(catCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Actual Spend (₹)',
+                                data: spent,
+                                backgroundColor: 'rgba(34, 197, 94, 0.78)',
+                                borderColor: '#22c55e',
+                                borderWidth: 1,
+                                borderRadius: 4
+                            },
+                            {
+                                label: 'Monthly Budget (₹)',
+                                data: budgets,
+                                backgroundColor: 'rgba(234, 179, 8, 0.35)',
+                                borderColor: '#eab308',
+                                borderWidth: 1,
+                                borderRadius: 4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } } },
+                        scales: {
+                            x: { ticks: { color: '#9ca3af', font: { size: 10 } }, grid: { color: 'rgba(128,128,128,0.12)' } },
+                            y: { ticks: { color: '#9ca3af', font: { size: 10 } }, grid: { color: 'rgba(128,128,128,0.12)' } }
+                        }
+                    }
+                });
             }
-
-            // Populate Chapter 1 Sample Pages
-            readerPages = (book.excerpt || 'Sample excerpt unavailable.').split('---PAGE---').map(p => p.trim()).filter(Boolean);
-            if (readerPages.length === 0) readerPages = ['No sample pages available.'];
-            readerPageIndex = 0;
-            renderReaderPage();
-
-            // External Free Source Preview Links
-            const openLibLink = document.getElementById('openLibPreviewLink');
-            const gBooksLink = document.getElementById('googleBooksPreviewLink');
-            if (openLibLink) openLibLink.href = book.openlibrary_url;
-            if (gBooksLink) gBooksLink.href = book.google_books_url;
-
-            // Citation Copy Buttons
-            const ieeeBtn = document.getElementById('copyIeeeBtn');
-            const apaBtn = document.getElementById('copyApaBtn');
-            const ieeeCitation = `${book.author}, "${book.title}," ISBN: ${book.isbn}.`;
-            const apaCitation = `${book.author}. ${book.title}. (ISBN ${book.isbn}).`;
-
-            if (ieeeBtn) ieeeBtn.onclick = () => copyTextWithFeedback(ieeeCitation, ieeeBtn, 'Copy IEEE');
-            if (apaBtn) apaBtn.onclick = () => copyTextWithFeedback(apaCitation, apaBtn, 'Copy APA');
-
-            // Select initial tab
-            const tabTarget = initialTab === 'sample' ? '#tabReaderSample' : (initialTab === 'toc' ? '#tabReaderToc' : '#tabReaderOverview');
-            const tabBtn = document.querySelector(`[data-bs-target="${tabTarget}"]`);
-            if (tabBtn) bootstrap.Tab.getOrCreateInstance(tabBtn).show();
-
-            bootstrap.Modal.getOrCreateInstance(modalEl).show();
-        })
-        .catch(() => {});
-}
-
-function renderReaderPage() {
-    const contentEl = document.getElementById('readerPageContent');
-    const indicatorEl = document.getElementById('readerPageIndicator');
-    const prevBtn = document.getElementById('readerPrevPage');
-    const nextBtn = document.getElementById('readerNextPage');
-    if (!contentEl) return;
-
-    contentEl.textContent = readerPages[readerPageIndex] || '';
-    if (indicatorEl) indicatorEl.textContent = `Page ${readerPageIndex + 1} of ${readerPages.length}`;
-    if (prevBtn) prevBtn.disabled = readerPageIndex <= 0;
-    if (nextBtn) nextBtn.disabled = readerPageIndex >= readerPages.length - 1;
-}
-
-document.addEventListener('click', function (e) {
-    if (e.target && e.target.closest('#readerPrevPage')) {
-        if (readerPageIndex > 0) {
-            readerPageIndex--;
-            renderReaderPage();
-        }
-    } else if (e.target && e.target.closest('#readerNextPage')) {
-        if (readerPageIndex < readerPages.length - 1) {
-            readerPageIndex++;
-            renderReaderPage();
-        }
+        } catch (e) {}
     }
-});
 
-function copyTextWithFeedback(text, btn, defaultLabel) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(() => {
-            btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied!';
-            setTimeout(() => { btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>' + defaultLabel; }, 1600);
-        });
-    }
-}
-
-/**
- * Generates deterministic SVG QR code for the Student Desk Membership Pass.
- */
-function generateDeterministicQrSvg(seed, size) {
-    let hash = 2166136261;
-    for (let i = 0; i < seed.length; i++) {
-        hash ^= seed.charCodeAt(i);
-        hash = Math.imul(hash, 16777619);
-    }
-    const grid = 13;
-    const cell = size / grid;
-    let rects = '';
-    for (let r = 0; r < grid; r++) {
-        for (let c = 0; c < grid; c++) {
-            const isFinder = (r < 3 && c < 3) || (r < 3 && c >= grid - 3) || (r >= grid - 3 && c < 3);
-            let filled = false;
-            if (isFinder) {
-                const lr = r >= grid - 3 ? r - (grid - 3) : r;
-                const lc = c >= grid - 3 ? c - (grid - 3) : c;
-                filled = !(lr === 1 && lc === 1);
-            } else {
-                const bit = ((hash >>> ((r * grid + c) % 24)) ^ (r * 7 + c * 13)) & 1;
-                filled = bit === 1;
+    const monthlyCanvas = document.getElementById('monthlyComparisonChart');
+    if (monthlyCanvas) {
+        try {
+            const months = JSON.parse(monthlyCanvas.getAttribute('data-months') || '[]');
+            const income = JSON.parse(monthlyCanvas.getAttribute('data-income') || '[]');
+            const expense = JSON.parse(monthlyCanvas.getAttribute('data-expense') || '[]');
+            const savings = JSON.parse(monthlyCanvas.getAttribute('data-savings') || '[]');
+            if (months.length > 0) {
+                new Chart(monthlyCanvas, {
+                    type: 'bar',
+                    data: {
+                        labels: months,
+                        datasets: [
+                            { label: 'Income (₹)', data: income, backgroundColor: 'rgba(34, 197, 94, 0.8)', borderRadius: 4 },
+                            { label: 'Expenses (₹)', data: expense, backgroundColor: 'rgba(239, 68, 68, 0.72)', borderRadius: 4 },
+                            { label: 'Net Savings (₹)', data: savings, backgroundColor: 'rgba(234, 179, 8, 0.8)', borderRadius: 4 }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { labels: { color: '#9ca3af', font: { size: 11 } } } },
+                        scales: {
+                            x: { ticks: { color: '#9ca3af', font: { size: 11 } }, grid: { color: 'rgba(128,128,128,0.12)' } },
+                            y: { ticks: { color: '#9ca3af', font: { size: 11 } }, grid: { color: 'rgba(128,128,128,0.12)' } }
+                        }
+                    }
+                });
             }
-            if (filled) {
-                rects += `<rect x="${(c * cell).toFixed(1)}" y="${(r * cell).toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="#111827"/>`;
-            }
-        }
+        } catch (e) {}
     }
-    return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" xmlns="http://www.w3.org/2000/svg" style="background:#ffffff;border-radius:6px;padding:4px;">${rects}</svg>`;
-}
-
-function updatePasswordStrengthMeter(pwd, el) {
-    let score = 0;
-    if (pwd.length >= 8) score++;
-    if (/[A-Z]/.test(pwd)) score++;
-    if (/[a-z]/.test(pwd)) score++;
-    if (/\d/.test(pwd)) score++;
-    if (/[^A-Za-z0-9]/.test(pwd)) score++;
-
-    const labels = ['Too Weak', 'Weak', 'Fair', 'Policy Met', 'Strong', 'Hardened'];
-    const colors = ['#ef4444', '#ef4444', '#eab308', '#3b82f6', '#22c55e', '#16a34a'];
-    const pct = Math.min(100, (score / 5) * 100);
-    el.innerHTML =
-        '<div class="d-flex justify-content-between align-items-center mb-1" style="font-size:0.72rem;">' +
-            '<span class="text-muted">Entropy Check</span>' +
-            '<span style="color:' + colors[score] + ';font-weight:600;">' + labels[score] + '</span>' +
-        '</div>' +
-        '<div class="v-progress"><div class="v-progress-bar" style="width:' + pct + '%;background:' + colors[score] + ';"></div></div>';
 }
 
 function escapeHtml(str) {

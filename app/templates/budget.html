@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Set Monthly Budget - BudgetAdvisor{% endblock %}
+{% block topbar_context %}Monthly Budget ({{ selected_month }}){% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <h1 class="v-page-title">Set Monthly Budget</h1>
+        <p class="v-page-subtitle">Enter the maximum amount you want to spend in {{ selected_month }}. You can enter any exact rupee amount (e.g., 80000 or 85000).</p>
+    </div>
+    <form method="GET" action="{{ url_for('finance.monthly_budget') }}" class="d-flex align-items-center gap-2">
+        <label for="budgetMonth" class="small text-muted mb-0">Month:</label>
+        <select id="budgetMonth" name="month" class="form-select form-select-sm" style="width:130px;" onchange="this.form.submit()">
+            {% for m in months %}
+                <option value="{{ m }}" {% if m == selected_month %}selected{% endif %}>{{ m }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+
+<!-- Warnings Strip -->
+{% if warnings %}
+    <div class="mb-4">
+        {% for w in warnings %}
+            <div class="alert alert-{{ w.level }} py-2 px-3 mb-2">
+                <strong>{{ w.title }}:</strong> {{ w.message }}
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+<form method="POST" action="{{ url_for('finance.monthly_budget', month=selected_month) }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="month" value="{{ selected_month }}">
+
+    <div class="row g-4">
+        <!-- Left: Overall Cap & Live Summary -->
+        <div class="col-lg-4">
+            <div class="v-card">
+                <div class="v-card-header">
+                    <h2 class="v-section-title">Overall Cap ({{ selected_month }})</h2>
+                </div>
+                <div class="v-card-body">
+                    <div class="mb-3">
+                        <label for="overall_limit" class="form-label">Monthly Spending Limit (₹) *</label>
+                        <input type="number" step="any" min="1" id="overall_limit" name="overall_limit"
+                               class="form-control v-mono fs-6"
+                               value="{{ '%g' % budget_cfg.overall_limit if budget_cfg.overall_limit > 0 else '' }}"
+                               placeholder="e.g. 80000" required>
+                        <div class="text-muted mt-1" style="font-size:0.74rem;">Any positive amount works — no rounding needed.</div>
+                    </div>
+
+                    <div id="liveBudgetSummary" data-spent="{{ summary.total_expenses }}" class="p-3 rounded mb-3" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="text-muted">Spent So Far</span>
+                            <span class="v-mono text-white">₹{{ "{:,.0f}".format(summary.total_expenses) }}</span>
+                        </div>
+                        <div class="d-flex justify-content-between small mb-2">
+                            <span class="text-muted">Budget Left</span>
+                            <span id="liveBudgetRemaining" class="v-mono {% if not summary.budget_configured %}text-muted{% elif summary.budget_remaining < 0 %}text-danger{% else %}text-success{% endif %}">
+                                {% if not summary.budget_configured %}
+                                    Enter a cap above
+                                {% elif summary.budget_remaining >= 0 %}
+                                    ₹{{ "{:,.0f}".format(summary.budget_remaining) }} left
+                                {% else %}
+                                    ₹{{ "{:,.0f}".format(-summary.budget_remaining) }} over
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="v-progress">
+                            <div id="liveBudgetBar" class="v-progress-bar" style="width:{{ [summary.budget_used_pct, 100]|min if summary.budget_configured else 0 }}%;background:{% if summary.budget_status == 'exceeded' %}var(--v-red){% elif summary.budget_status == 'warning' %}var(--v-amber){% else %}var(--v-green){% endif %};"></div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-v-primary w-100 py-2 mb-2">
+                        <i class="bi bi-check2-circle"></i> Save Monthly Budget
+                    </button>
+                    <button type="button" id="matchOverallToCatsBtn" class="btn-v-secondary w-100">
+                        Match Cap to Sum of Categories
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Per-Category Monthly Budgets -->
+        <div class="col-lg-8">
+            <div class="v-card">
+                <div class="v-card-header flex-wrap gap-2">
+                    <div>
+                        <h2 class="v-section-title">Category Limits vs. Actual Spend</h2>
+                        <div class="text-muted" style="font-size:0.74rem;">Optional: set a cap for individual categories like Food or Rent.</div>
+                    </div>
+                    <button type="button" id="fillSuggestedCapsBtn" class="btn-v-secondary py-1 px-2" style="font-size:0.75rem;">
+                        <i class="bi bi-lightning"></i> Fill Suggested Caps
+                    </button>
+                </div>
+                <div class="v-list-container border-0 rounded-0">
+                    {% for row in breakdown %}
+                        <div class="v-list-row flex-wrap">
+                            <div class="min-w-0" style="min-width:220px;flex:1;">
+                                <div class="d-flex align-items-center gap-2 mb-1">
+                                    <i class="bi {{ row.icon }} text-muted"></i>
+                                    <span class="fw-semibold text-white">{{ row.category }}</span>
+                                    <span class="badge {% if row.status == 'exceeded' %}badge-exceeded{% elif row.status == 'warning' %}badge-warning{% else %}badge-healthy{% endif %}">
+                                        {{ row.pct }}%
+                                    </span>
+                                </div>
+                                <div class="v-progress mb-1" style="max-width:340px;">
+                                    <div class="v-progress-bar" style="width:{{ row.bar_pct }}%;background:{% if row.status == 'exceeded' %}var(--v-red){% elif row.status == 'warning' %}var(--v-amber){% else %}var(--v-green){% endif %};"></div>
+                                </div>
+                                <div class="text-muted" style="font-size:0.75rem;">
+                                    Spent ₹{{ "{:,.0f}".format(row.spent) }} &bull;
+                                    {% if row.budget <= 0 %}
+                                        No category cap set
+                                    {% elif row.remaining >= 0 %}
+                                        ₹{{ "{:,.0f}".format(row.remaining) }} left
+                                    {% else %}
+                                        <span class="text-danger">₹{{ "{:,.0f}".format(-row.remaining) }} over limit</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <label class="small text-muted mb-0">Cap (₹):</label>
+                                <input type="number" step="any" min="0"
+                                       name="cat__{{ row.category }}"
+                                       value="{{ '%g' % row.budget }}"
+                                       data-suggested-cap="{{ '%g' % budget_cfg.suggested_categories.get(row.category, 0) }}"
+                                       class="form-control form-control-sm v-mono js-cat-cap-input" style="width:120px;">
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+{% endblock %}
