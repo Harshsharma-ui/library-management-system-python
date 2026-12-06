@@ -31,6 +31,7 @@ class Config:
     SYNC_SHARED_SECRET = os.getenv('SYNC_SHARED_SECRET', 'budget-admin-sync-secret')
     UPSTASH_REDIS_REST_URL = os.getenv('UPSTASH_REDIS_REST_URL', '').strip().rstrip('/')
     UPSTASH_REDIS_REST_TOKEN = os.getenv('UPSTASH_REDIS_REST_TOKEN', '').strip()
+    BLOB_READ_WRITE_TOKEN = os.getenv('BLOB_READ_WRITE_TOKEN', '').strip()
     GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
 
     SAMPLE_DATA_PATH = os.path.join(BASE_DIR, 'data', 'sample_data.json')
@@ -59,6 +60,7 @@ class TestingConfig(Config):
     ADMIN_SYNC_URL = ''
     UPSTASH_REDIS_REST_URL = ''
     UPSTASH_REDIS_REST_TOKEN = ''
+    BLOB_READ_WRITE_TOKEN = ''
     GEMINI_API_KEY = ''
 
 

@@ -7,7 +7,12 @@ sample dataset loading, and exception-safe CRUD operations.
 from datetime import datetime, timezone
 import json
 import os
-from app.cloud_sync import upstash_get_json, upstash_set_json
+from app.cloud_sync import (
+    upstash_get_json,
+    upstash_set_json,
+    vercel_blob_get_latest_encrypted,
+    vercel_blob_put_encrypted,
+)
 from app.dataframe import FinanceDataFrame
 from app.models import (
     DEFAULT_CATEGORIES,
@@ -189,12 +194,15 @@ class FinanceStore:
     """File I/O manager storing user accounts, isolated workspaces, and security audit logs."""
 
     CLOUD_KEY = 'budgetadvisor:root_v1'
+    BLOB_ROOT_PREFIX = 'budgetadvisor/root_'
 
-    def __init__(self, data_file_path, sample_file_path, upstash_url='', upstash_token=''):
+    def __init__(self, data_file_path, sample_file_path, upstash_url='', upstash_token='', blob_token='', sync_secret=''):
         self.data_file_path = data_file_path
         self.sample_file_path = sample_file_path
         self.upstash_url = (upstash_url or '').strip()
         self.upstash_token = (upstash_token or '').strip()
+        self.blob_token = (blob_token or '').strip()
+        self.sync_secret = (sync_secret or '').strip()
         self._ensure_initialized()
 
     def _empty_workspace_payload(self):
@@ -224,13 +232,19 @@ class FinanceStore:
             initial = None
             if self.upstash_url and self.upstash_token:
                 initial = upstash_get_json(self.upstash_url, self.upstash_token, self.CLOUD_KEY)
+            elif self.blob_token and self.sync_secret:
+                initial = vercel_blob_get_latest_encrypted(self.blob_token, self.sync_secret, self.BLOB_ROOT_PREFIX)
             self.save_root_data(initial if isinstance(initial, dict) else self._default_root_payload())
 
     def load_root_data(self):
-        """Read root JSON storage from disk (and optional cloud KV) with fallback handling."""
+        """Read root JSON storage from disk (and optional cloud KV / Blob) with fallback handling."""
         data = None
         if self.upstash_url and self.upstash_token:
             cloud_data = upstash_get_json(self.upstash_url, self.upstash_token, self.CLOUD_KEY)
+            if isinstance(cloud_data, dict) and 'workspaces' in cloud_data:
+                data = cloud_data
+        elif self.blob_token and self.sync_secret:
+            cloud_data = vercel_blob_get_latest_encrypted(self.blob_token, self.sync_secret, self.BLOB_ROOT_PREFIX)
             if isinstance(cloud_data, dict) and 'workspaces' in cloud_data:
                 data = cloud_data
 
@@ -279,6 +293,8 @@ class FinanceStore:
 
         if self.upstash_url and self.upstash_token:
             upstash_set_json(self.upstash_url, self.upstash_token, self.CLOUD_KEY, data)
+        if self.blob_token and self.sync_secret:
+            vercel_blob_put_encrypted(self.blob_token, self.sync_secret, self.BLOB_ROOT_PREFIX, data)
 
     def _load_sample_payload(self):
         """Load bundled sample dataset via File I/O."""

@@ -22,24 +22,29 @@ from flask import (
     g,
 )
 from app.advisor import SavingsAdvisor
-from app.cloud_sync import push_telemetry_to_admin, verify_sync_secret_header
+from app.cloud_sync import push_telemetry_to_admin, vercel_blob_put_encrypted, verify_sync_secret_header
 from app.dataframe import FinanceDataFrame
 from app.models import PROJECT_TEAM, sanitize_text
 
 finance_bp = Blueprint('finance', __name__)
 
 
-def _trigger_admin_sync():
-    """Push sanitized logged-in user telemetry to the separate Admin App if configured."""
+def _trigger_admin_sync(logged_out_usernames=None):
+    """Push sanitized logged-in user telemetry to the separate Admin App / Blob if configured."""
     admin_url = current_app.config.get('ADMIN_SYNC_URL', '')
     secret = current_app.config.get('SYNC_SHARED_SECRET', '')
-    if not admin_url or not secret:
+    blob_token = current_app.config.get('BLOB_READ_WRITE_TOKEN', '')
+    if not secret or (not admin_url and not blob_token):
         return
     try:
         payload = current_app.finance_store.build_logged_in_users_telemetry(SavingsAdvisor)
-        # On Vercel serverless, background threads are frozen after response; send synchronously
-        use_async = not bool(os.getenv('VERCEL'))
-        push_telemetry_to_admin(admin_url, secret, payload, async_mode=use_async)
+        if logged_out_usernames:
+            payload['logged_out_usernames'] = list(logged_out_usernames)
+        if blob_token:
+            vercel_blob_put_encrypted(blob_token, secret, 'budgetadvisor/telemetry_', payload)
+        if admin_url:
+            use_async = not bool(os.getenv('VERCEL'))
+            push_telemetry_to_admin(admin_url, secret, payload, async_mode=use_async)
     except Exception:
         pass
 
@@ -50,7 +55,7 @@ def _track_user_activity(action, detail=''):
         try:
             current_app.finance_store.record_user_activity(session['user_id'], action, detail)
             g.sync_accounts = True
-            _trigger_admin_sync()
+            _trigger_admin_sync(logged_out_usernames=[user.username])
         except Exception:
             pass
 
@@ -341,7 +346,7 @@ def logout():
                 ip=_client_ip(),
             )
             g.sync_accounts = True
-            _trigger_admin_sync()
+            _trigger_admin_sync(logged_out_usernames=[user.username])
         else:
             root_store.record_auth_event('LOGOUT', username, 'Session signed out.', ip=_client_ip())
     elif username:

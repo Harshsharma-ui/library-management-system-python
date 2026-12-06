@@ -383,3 +383,16 @@ def test_app_rating_and_logged_in_only_telemetry_api(client):
     assert alice['app_rating'] == 5
     assert alice['month_savings'] == 48000.0
     assert 'password_hash' not in alice
+
+
+def test_encrypted_cloud_blob_roundtrip_and_tamper_protection():
+    """Verify stdlib authenticated encryption protects telemetry stored in Vercel Blob."""
+    from app.cloud_sync import encrypt_json_blob, decrypt_json_blob
+
+    secret = 'bma-sync-9f4c2a7e8d1b5036'
+    sample = {'users': [{'username': 'alice', 'month_savings': 12500}]}
+    blob = encrypt_json_blob(secret, sample)
+    assert b'alice' not in blob
+    assert decrypt_json_blob(secret, blob) == sample
+    assert decrypt_json_blob('wrong-secret', blob) is None
+    assert decrypt_json_blob(secret, blob[:-2] + b'AA') is None

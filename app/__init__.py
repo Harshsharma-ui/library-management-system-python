@@ -19,12 +19,14 @@ def create_app(config_name='default'):
 
     csrf.init_app(app)
 
-    # Attach File I/O + optional Cloud KV storage engine to the app instance
+    # Attach File I/O + optional Cloud KV / Blob storage engine to the app instance
     app.finance_store = FinanceStore(
         data_file_path=app.config['DATA_FILE_PATH'],
         sample_file_path=app.config['SAMPLE_DATA_PATH'],
         upstash_url=app.config.get('UPSTASH_REDIS_REST_URL', ''),
         upstash_token=app.config.get('UPSTASH_REDIS_REST_TOKEN', ''),
+        blob_token=app.config.get('BLOB_READ_WRITE_TOKEN', ''),
+        sync_secret=app.config.get('SYNC_SHARED_SECRET', ''),
     )
 
     register_cookie_sync(app)
