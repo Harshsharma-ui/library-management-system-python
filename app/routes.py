@@ -5,6 +5,7 @@ Security Center, Sample Data Guide, Dashboard, Income/Expense Tracking,
 Categories, Monthly Budget, Reports, CSV Exports, and Command Search API.
 """
 
+import os
 from datetime import date, datetime, timezone
 from functools import wraps
 from flask import (
@@ -36,7 +37,9 @@ def _trigger_admin_sync():
         return
     try:
         payload = current_app.finance_store.build_logged_in_users_telemetry(SavingsAdvisor)
-        push_telemetry_to_admin(admin_url, secret, payload, async_mode=True)
+        # On Vercel serverless, background threads are frozen after response; send synchronously
+        use_async = not bool(os.getenv('VERCEL'))
+        push_telemetry_to_admin(admin_url, secret, payload, async_mode=use_async)
     except Exception:
         pass
 
