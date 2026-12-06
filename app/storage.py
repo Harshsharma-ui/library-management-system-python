@@ -237,7 +237,16 @@ class FinanceStore:
             self.save_root_data(initial if isinstance(initial, dict) else self._default_root_payload())
 
     def load_root_data(self):
-        """Read root JSON storage from disk (and optional cloud KV / Blob) with fallback handling."""
+        """Read root JSON storage from disk (and optional cloud KV / Blob) with per-request cache."""
+        try:
+            from flask import g, has_request_context
+            if has_request_context():
+                cached = getattr(g, '_finance_root_cache', None)
+                if isinstance(cached, dict) and cached.get('_store_id') == id(self):
+                    return cached['data']
+        except Exception:
+            pass
+
         data = None
         if self.upstash_url and self.upstash_token:
             cloud_data = upstash_get_json(self.upstash_url, self.upstash_token, self.CLOUD_KEY)
@@ -273,6 +282,12 @@ class FinanceStore:
             data.setdefault('login_stats', {'successful_logins': 0, 'failed_attempts': 0})
             data['login_stats'].setdefault('successful_logins', 0)
             data['login_stats'].setdefault('failed_attempts', 0)
+            try:
+                from flask import g, has_request_context
+                if has_request_context():
+                    g._finance_root_cache = {'_store_id': id(self), 'data': data}
+            except Exception:
+                pass
             return data
         except (FileNotFoundError, json.JSONDecodeError, OSError, ValueError):
             fallback = self._default_root_payload()
@@ -280,7 +295,13 @@ class FinanceStore:
             return fallback
 
     def save_root_data(self, data):
-        """Write updated root state cleanly to JSON storage (and optional cloud KV)."""
+        """Write updated root state cleanly to JSON storage (and optional cloud KV / Blob)."""
+        try:
+            from flask import g, has_request_context
+            if has_request_context():
+                g._finance_root_cache = {'_store_id': id(self), 'data': data}
+        except Exception:
+            pass
         parent_dir = os.path.dirname(self.data_file_path)
         if parent_dir and not os.path.exists(parent_dir):
             os.makedirs(parent_dir, exist_ok=True)

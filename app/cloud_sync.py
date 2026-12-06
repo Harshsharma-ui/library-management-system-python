@@ -95,28 +95,39 @@ def decrypt_json_blob(secret, blob_bytes):
 # --- Vercel Blob REST Helpers ($0 Hobby Tier Compatible) ---
 
 def vercel_blob_put_encrypted(blob_token, secret, prefix, payload):
-    """Upload encrypted JSON snapshot to Vercel Blob with unique suffix to avoid CDN staleness."""
+    """Upload encrypted JSON snapshot to Vercel Blob (supports Private & Public stores)."""
     if not blob_token or not secret:
         return False
     clean_prefix = prefix.lstrip('/')
     pathname = f"{clean_prefix}{int(time.time() * 1000)}.enc"
-    url = f"https://blob.vercel-storage.com/{pathname}"
+    url = f"https://blob.vercel-storage.com?pathname={urllib.parse.quote(pathname, safe='/')}"
     encrypted = encrypt_json_blob(secret, payload)
-    req = urllib.request.Request(
-        url,
-        data=encrypted,
-        headers={
-            'Authorization': f'Bearer {blob_token}',
-            'x-add-random-suffix': '1',
-            'x-content-type': 'application/octet-stream',
-        },
-        method='PUT',
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=3.0) as resp:
-            ok = 200 <= resp.status < 300
-    except (urllib.error.URLError, OSError):
-        return False
+
+    ok = False
+    for access_mode in ('private', 'public'):
+        req = urllib.request.Request(
+            url,
+            data=encrypted,
+            headers={
+                'Authorization': f'Bearer {blob_token}',
+                'x-api-version': '12',
+                'x-vercel-blob-access': access_mode,
+                'x-add-random-suffix': '1',
+                'x-content-type': 'application/octet-stream',
+            },
+            method='PUT',
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=3.5) as resp:
+                if 200 <= resp.status < 300:
+                    ok = True
+                    break
+        except urllib.error.HTTPError as herr:
+            if herr.code in (400, 403):
+                continue
+            return False
+        except (urllib.error.URLError, OSError):
+            return False
 
     # Best-effort prune of older blobs under this prefix (keep latest 3)
     if ok:
@@ -124,10 +135,10 @@ def vercel_blob_put_encrypted(blob_token, secret, prefix, payload):
             list_url = f"https://blob.vercel-storage.com?prefix={urllib.parse.quote(clean_prefix)}&limit=20"
             list_req = urllib.request.Request(
                 list_url,
-                headers={'Authorization': f'Bearer {blob_token}'},
+                headers={'Authorization': f'Bearer {blob_token}', 'x-api-version': '12'},
                 method='GET',
             )
-            with urllib.request.urlopen(list_req, timeout=2.0) as lresp:
+            with urllib.request.urlopen(list_req, timeout=2.5) as lresp:
                 listing = json.loads(lresp.read().decode('utf-8'))
                 blobs = sorted(
                     listing.get('blobs', []),
@@ -142,11 +153,12 @@ def vercel_blob_put_encrypted(blob_token, secret, prefix, payload):
                         data=del_body,
                         headers={
                             'Authorization': f'Bearer {blob_token}',
+                            'x-api-version': '12',
                             'Content-Type': 'application/json',
                         },
                         method='POST',
                     )
-                    urllib.request.urlopen(del_req, timeout=2.0).close()
+                    urllib.request.urlopen(del_req, timeout=2.5).close()
         except Exception:
             pass
     return ok
@@ -160,11 +172,11 @@ def vercel_blob_get_latest_encrypted(blob_token, secret, prefix):
     list_url = f"https://blob.vercel-storage.com?prefix={urllib.parse.quote(clean_prefix)}&limit=20"
     list_req = urllib.request.Request(
         list_url,
-        headers={'Authorization': f'Bearer {blob_token}'},
+        headers={'Authorization': f'Bearer {blob_token}', 'x-api-version': '12'},
         method='GET',
     )
     try:
-        with urllib.request.urlopen(list_req, timeout=3.0) as lresp:
+        with urllib.request.urlopen(list_req, timeout=3.5) as lresp:
             listing = json.loads(lresp.read().decode('utf-8'))
         blobs = sorted(
             listing.get('blobs', []),
@@ -178,10 +190,10 @@ def vercel_blob_get_latest_encrypted(blob_token, secret, prefix):
             return None
         dl_req = urllib.request.Request(
             target_url,
-            headers={'Authorization': f'Bearer {blob_token}'},
+            headers={'Authorization': f'Bearer {blob_token}', 'x-api-version': '12'},
             method='GET',
         )
-        with urllib.request.urlopen(dl_req, timeout=3.0) as dresp:
+        with urllib.request.urlopen(dl_req, timeout=3.5) as dresp:
             raw = dresp.read()
         return decrypt_json_blob(secret, raw)
     except (urllib.error.URLError, ValueError, OSError):
