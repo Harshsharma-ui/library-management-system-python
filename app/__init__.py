@@ -19,10 +19,12 @@ def create_app(config_name='default'):
 
     csrf.init_app(app)
 
-    # Attach File I/O storage engine to the app instance
+    # Attach File I/O + optional Cloud KV storage engine to the app instance
     app.finance_store = FinanceStore(
         data_file_path=app.config['DATA_FILE_PATH'],
         sample_file_path=app.config['SAMPLE_DATA_PATH'],
+        upstash_url=app.config.get('UPSTASH_REDIS_REST_URL', ''),
+        upstash_token=app.config.get('UPSTASH_REDIS_REST_TOKEN', ''),
     )
 
     register_cookie_sync(app)
@@ -33,9 +35,14 @@ def create_app(config_name='default'):
         ws_id = session.get('workspace_id')
         is_auth = auth_mode in ('user', 'demo') and bool(ws_id)
         is_sample = False
+        user_rating = 0
         if is_auth:
             try:
                 is_sample = app.finance_store.for_workspace(ws_id).is_sample_mode()
+                if auth_mode == 'user' and session.get('user_id'):
+                    u = app.finance_store.get_user(session.get('user_id'))
+                    if u:
+                        user_rating = u.app_rating
             except Exception:
                 is_sample = False
         return {
@@ -46,6 +53,8 @@ def create_app(config_name='default'):
                 'full_name': session.get('user_name', ''),
                 'workspace_id': ws_id or '',
                 'is_sample_mode': is_sample,
+                'stay_logged_in': bool(session.get('stay_logged_in', False)),
+                'app_rating': user_rating,
             }
         }
 

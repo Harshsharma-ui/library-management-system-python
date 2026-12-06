@@ -107,7 +107,7 @@ def register_cookie_sync(app):
             'httponly': True,
             'samesite': 'Lax',
             'secure': secure,
-            'max_age': 60 * 60 * 24 * 7,
+            'max_age': 60 * 60 * 24 * 30,
             'path': '/',
         }
 

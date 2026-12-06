@@ -19,11 +19,19 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = 'Lax'
     SESSION_COOKIE_SECURE = bool(os.getenv('VERCEL'))
-    PERMANENT_SESSION_LIFETIME = timedelta(minutes=60)
+    PERMANENT_SESSION_LIFETIME = timedelta(days=30)
+    SHORT_SESSION_HOURS = int(os.getenv('SHORT_SESSION_HOURS', 4))
 
     MAX_LOGIN_ATTEMPTS = int(os.getenv('MAX_LOGIN_ATTEMPTS', 5))
     LOCKOUT_DURATION_MINUTES = int(os.getenv('LOCKOUT_DURATION_MINUTES', 15))
     USE_COOKIE_SYNC = bool(os.getenv('VERCEL'))
+
+    # Interconnected Admin App & Optional Cloud KV Persistence
+    ADMIN_SYNC_URL = os.getenv('ADMIN_SYNC_URL', '').strip().rstrip('/')
+    SYNC_SHARED_SECRET = os.getenv('SYNC_SHARED_SECRET', 'budget-admin-sync-secret')
+    UPSTASH_REDIS_REST_URL = os.getenv('UPSTASH_REDIS_REST_URL', '').strip().rstrip('/')
+    UPSTASH_REDIS_REST_TOKEN = os.getenv('UPSTASH_REDIS_REST_TOKEN', '').strip()
+    GEMINI_API_KEY = os.getenv('GEMINI_API_KEY', '').strip()
 
     SAMPLE_DATA_PATH = os.path.join(BASE_DIR, 'data', 'sample_data.json')
 
@@ -48,6 +56,10 @@ class TestingConfig(Config):
     WTF_CSRF_ENABLED = False
     SESSION_COOKIE_SECURE = False
     USE_COOKIE_SYNC = False
+    ADMIN_SYNC_URL = ''
+    UPSTASH_REDIS_REST_URL = ''
+    UPSTASH_REDIS_REST_TOKEN = ''
+    GEMINI_API_KEY = ''
 
 
 class ProductionConfig(Config):

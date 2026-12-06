@@ -4,7 +4,12 @@ Uses FinanceDataFrame, conditional statements, dictionaries, lists, tuples, and
 exception-safe numeric calculations to compute insights, budget alerts, and savings advice.
 """
 
+import calendar
 from datetime import date
+import json
+import re
+import urllib.error
+import urllib.request
 from app.dataframe import FinanceDataFrame
 
 
@@ -272,3 +277,379 @@ class SavingsAdvisor:
             rows,
             columns=['month', 'income', 'expense', 'savings', 'savings_rate', 'budget_limit']
         )
+
+    ESSENTIAL_KEYWORDS = (
+        'housing', 'rent', 'food', 'dining', 'transport', 'fuel',
+        'utilities', 'internet', 'education', 'books', 'healthcare', 'fitness', 'grocer', 'medical',
+    )
+
+    @classmethod
+    def _is_essential_category(cls, category_name):
+        lower = str(category_name or '').lower()
+        return any(k in lower for k in cls.ESSENTIAL_KEYWORDS)
+
+    @staticmethod
+    def _month_days_info(month_key):
+        try:
+            year, month = [int(p) for p in str(month_key).split('-')[:2]]
+            days_in_month = calendar.monthrange(year, month)[1]
+        except (ValueError, IndexError):
+            today = date.today()
+            days_in_month = calendar.monthrange(today.year, today.month)[1]
+            year, month = today.year, today.month
+
+        today = date.today()
+        if today.year == year and today.month == month:
+            remaining_days = max(1, days_in_month - today.day + 1)
+            elapsed_days = max(1, today.day)
+        else:
+            remaining_days = days_in_month
+            elapsed_days = days_in_month
+        return days_in_month, remaining_days, elapsed_days
+
+    def build_ai_spending_plan(self, month_key):
+        """
+        AI Expense Advisor engine: detects users struggling with expenses and computes
+        concrete monthly, weekly, daily, and per-category spending limits ("how much to spend").
+        """
+        summary = self.build_month_summary(month_key)
+        breakdown = self.build_category_breakdown(month_key)
+        expense_cats = self.store.get_categories('expense')
+        days_in_month, remaining_days, elapsed_days = self._month_days_info(month_key)
+
+        income = float(summary['total_income'] or 0.0)
+        expenses = float(summary['total_expenses'] or 0.0)
+        rate = float(summary['savings_rate'] or 0.0)
+        exceeded_cats = [r for r in breakdown if r['status'] == 'exceeded']
+
+        # Fallback income baseline from historical months if current month has no income yet
+        estimated_income = income
+        used_historical_income = False
+        if estimated_income <= 0:
+            comp_rows = self.build_monthly_comparison().to_records()
+            hist_incomes = [float(r['income']) for r in comp_rows if float(r.get('income', 0)) > 0]
+            if hist_incomes:
+                estimated_income = round(sum(hist_incomes) / len(hist_incomes), 2)
+                used_historical_income = True
+
+        # Determine expense-control health score & struggle indicator
+        if income <= 0 and expenses <= 0:
+            health_status = 'no_data'
+            health_label = 'Waiting for Data'
+            health_score = 0
+            struggling = False
+            headline = 'Log your monthly income and first few expenses so the AI Advisor can calculate exact spending caps for you.'
+        elif income <= 0 and expenses > 0:
+            health_status = 'needs_attention'
+            health_label = 'Income Missing — Uncapped Spend'
+            health_score = 38
+            struggling = True
+            headline = (
+                f"You have spent ₹{expenses:,.0f} without logging income this month. "
+                + (
+                    f"Based on your past average income (₹{estimated_income:,.0f}), keep total spending under ₹{estimated_income * 0.80:,.0f}."
+                    if estimated_income > 0
+                    else 'Add your monthly income so AI can lock in your safe daily & category spend caps.'
+                )
+            )
+        else:
+            score = 82
+            if expenses > income:
+                score -= 48
+            elif rate < 10:
+                score -= 32
+            elif rate < 15:
+                score -= 20
+            elif rate < 20:
+                score -= 8
+            else:
+                score += min(18, int((rate - 20) * 0.8))
+
+            if summary['budget_configured']:
+                if summary['budget_used_pct'] >= 100:
+                    score -= 18
+                elif summary['budget_used_pct'] >= 85:
+                    score -= 8
+            score -= min(18, len(exceeded_cats) * 6)
+            health_score = max(5, min(100, int(score)))
+
+            if expenses > income or health_score < 45:
+                health_status = 'critical'
+                health_label = 'Overspending Alert — Expense Control Needed'
+                struggling = True
+                headline = (
+                    f"You are spending beyond safe limits (₹{expenses:,.0f} spent vs ₹{income:,.0f} income). "
+                    f"Your AI safe monthly spending limit is ₹{income * 0.80:,.0f} so you keep at least ₹{income * 0.20:,.0f} saved."
+                )
+            elif health_score < 70 or len(exceeded_cats) >= 1 or rate < 15:
+                health_status = 'needs_attention'
+                health_label = 'Needs Expense Control'
+                struggling = True
+                headline = (
+                    f"Expenses are eating into your savings ({rate}% saved). "
+                    f"Cap total spending at ₹{income * 0.80:,.0f} this month and follow the daily allowance below."
+                )
+            elif rate < 20:
+                health_status = 'balanced'
+                health_label = 'Moderate Control — Optimize Wants'
+                struggling = False
+                headline = (
+                    f"You are managing expenses fairly well ({rate}% saved). "
+                    f"Trimming ₹{max(0.0, income * 0.20 - summary['savings']):,.0f} puts you at the 20% savings benchmark."
+                )
+            else:
+                health_status = 'disciplined'
+                health_label = 'Healthy Expense Control'
+                struggling = False
+                headline = (
+                    f"Strong money control! You are saving {rate}% of your income and staying inside a sustainable monthly spend range."
+                )
+
+        # Concrete "How much you should spend" numbers (50% Needs / 30% Wants / 20% Savings)
+        base_income = estimated_income
+        if base_income > 0:
+            recommended_monthly_spend = round(base_income * 0.80, 2)
+            target_savings = round(base_income * 0.20, 2)
+            essential_pool = round(base_income * 0.50, 2)
+            lifestyle_pool = round(base_income * 0.30, 2)
+        else:
+            # If zero income exists anywhere, estimate safe baseline from default category limits or current spend
+            default_sum = sum(float(c.get('default_limit', 0.0)) for c in expense_cats)
+            recommended_monthly_spend = round(default_sum, 2) if default_sum > 0 else 0.0
+            target_savings = round(recommended_monthly_spend * 0.25, 2)
+            essential_pool = round(recommended_monthly_spend * 0.625, 2)
+            lifestyle_pool = round(recommended_monthly_spend * 0.375, 2)
+
+        remaining_safe_spend = round(max(0.0, recommended_monthly_spend - expenses), 2)
+        overspent_vs_ai = round(max(0.0, expenses - recommended_monthly_spend), 2) if recommended_monthly_spend > 0 else 0.0
+        ideal_daily_spend = round(recommended_monthly_spend / days_in_month, 2) if recommended_monthly_spend > 0 else 0.0
+        recommended_daily_spend = round(remaining_safe_spend / remaining_days, 2) if remaining_days > 0 else 0.0
+        recommended_weekly_spend = round(min(remaining_safe_spend, recommended_daily_spend * 7), 2)
+        current_daily_burn = round(expenses / elapsed_days, 2) if elapsed_days > 0 else 0.0
+
+        # Allocate per-category AI recommended limits
+        cat_defaults = {c['name']: float(c.get('default_limit', 0.0)) for c in expense_cats}
+        essential_rows = [r for r in breakdown if self._is_essential_category(r['category'])]
+        lifestyle_rows = [r for r in breakdown if not self._is_essential_category(r['category'])]
+
+        def _allocate_pool(rows_subset, pool_amount):
+            if not rows_subset or pool_amount <= 0:
+                return {}
+            weights = {}
+            for r in rows_subset:
+                w = cat_defaults.get(r['category'], 0.0)
+                if w <= 0:
+                    w = max(500.0, float(r['spent']))
+                weights[r['category']] = w
+            total_w = sum(weights.values()) or 1.0
+            allocated = {}
+            for r in rows_subset:
+                raw_cap = pool_amount * (weights[r['category']] / total_w)
+                allocated[r['category']] = round(raw_cap / 50.0) * 50.0 if raw_cap >= 100 else round(raw_cap, 2)
+            return allocated
+
+        ai_cat_caps = {}
+        ai_cat_caps.update(_allocate_pool(essential_rows, essential_pool))
+        ai_cat_caps.update(_allocate_pool(lifestyle_rows, lifestyle_pool))
+
+        category_guidance = []
+        action_steps = []
+        for r in breakdown:
+            name = r['category']
+            spent = float(r['spent'])
+            ai_cap = float(ai_cat_caps.get(name, 0.0))
+            diff = round(ai_cap - spent, 2)
+            is_essential = self._is_essential_category(name)
+            if ai_cap > 0 and spent > ai_cap:
+                cat_status = 'cut_needed'
+                advice = f"Over AI target by ₹{spent - ai_cap:,.0f} — pause spending here."
+            elif ai_cap > 0 and spent >= ai_cap * 0.80:
+                cat_status = 'watch'
+                advice = f"₹{max(0.0, diff):,.0f} safe headroom remaining."
+            else:
+                cat_status = 'ok'
+                advice = f"Can spend up to ₹{max(0.0, diff):,.0f} more this month."
+
+            category_guidance.append({
+                'category': name,
+                'icon': r['icon'],
+                'bucket': 'Essential (50%)' if is_essential else 'Lifestyle (30%)',
+                'spent': spent,
+                'current_budget': r['budget'],
+                'ai_recommended_cap': ai_cap,
+                'remaining_to_ai_cap': diff,
+                'cat_status': cat_status,
+                'advice': advice,
+            })
+
+        # Build prioritized plain-English action steps
+        if struggling and base_income > 0:
+            if overspent_vs_ai > 0:
+                action_steps.append(
+                    f"Stop non-essential spending for the rest of {month_key}: you have exceeded your AI safe limit by ₹{overspent_vs_ai:,.0f}."
+                )
+            else:
+                action_steps.append(
+                    f"Stick strictly to ₹{recommended_daily_spend:,.0f}/day (₹{recommended_weekly_spend:,.0f}/week) for the remaining {remaining_days} day(s) of {month_key}."
+                )
+            cut_cats = [c for c in category_guidance if c['cat_status'] == 'cut_needed']
+            if cut_cats:
+                top_cut = max(cut_cats, key=lambda x: x['spent'] - x['ai_recommended_cap'])
+                over_by = top_cut['spent'] - top_cut['ai_recommended_cap']
+                action_steps.append(
+                    f"Cut '{top_cut['category']}' next month by ₹{over_by:,.0f} (cap it at ₹{top_cut['ai_recommended_cap']:,.0f})."
+                )
+            if not summary['budget_configured']:
+                action_steps.append(
+                    f"Click 'Apply AI Spending Limits' to set your monthly budget cap to ₹{recommended_monthly_spend:,.0f}."
+                )
+        elif base_income > 0:
+            action_steps.append(
+                f"Keep your daily discretionary spend within ₹{recommended_daily_spend:,.0f}/day to protect your ₹{target_savings:,.0f} savings goal."
+            )
+            if current_daily_burn > ideal_daily_spend and ideal_daily_spend > 0:
+                action_steps.append(
+                    f"Your current pace is ₹{current_daily_burn:,.0f}/day vs an ideal pace of ₹{ideal_daily_spend:,.0f}/day — slow down slightly on lifestyle purchases."
+                )
+        else:
+            action_steps.append('Record your monthly income first so the AI Advisor can build a custom 50/30/20 spending plan.')
+
+        return {
+            'month': month_key,
+            'health_status': health_status,
+            'health_label': health_label,
+            'health_score': health_score,
+            'struggling_with_expenses': struggling,
+            'headline': headline,
+            'used_historical_income': used_historical_income,
+            'baseline_income': base_income,
+            'recommended_monthly_spend': recommended_monthly_spend,
+            'target_savings': target_savings,
+            'essential_pool': essential_pool,
+            'lifestyle_pool': lifestyle_pool,
+            'remaining_safe_spend': remaining_safe_spend,
+            'overspent_vs_ai': overspent_vs_ai,
+            'ideal_daily_spend': ideal_daily_spend,
+            'recommended_daily_spend': recommended_daily_spend,
+            'recommended_weekly_spend': recommended_weekly_spend,
+            'current_daily_burn': current_daily_burn,
+            'remaining_days': remaining_days,
+            'days_in_month': days_in_month,
+            'category_guidance': category_guidance,
+            'ai_category_caps': ai_cat_caps,
+            'action_steps': action_steps,
+        }
+
+    def answer_advisor_question(self, month_key, question, gemini_api_key=''):
+        """Answer a user's spending question using live budget metrics (with optional Gemini enrichment)."""
+        clean_q = str(question or '').strip()
+        if not clean_q:
+            return {
+                'answer': 'Ask me anything like "Can I spend ₹1,500 on food today?" or "How much should I spend per day?"',
+                'verdict': 'info',
+            }
+
+        plan = self.build_ai_spending_plan(month_key)
+        summary = self.build_month_summary(month_key)
+
+        # Deterministic affordability & financial Q&A
+        amount_match = re.search(r'(?:₹|rs\.?|inr)?\s*([0-9][0-9,]*(?:\.[0-9]+)?)', clean_q, flags=re.IGNORECASE)
+        asked_amount = None
+        if amount_match:
+            try:
+                asked_amount = float(amount_match.group(1).replace(',', ''))
+            except ValueError:
+                asked_amount = None
+
+        matched_cat = None
+        q_lower = clean_q.lower()
+        for row in plan['category_guidance']:
+            cat_words = [w for w in re.split(r'[\s&/]+', row['category'].lower()) if len(w) > 2]
+            if any(w in q_lower for w in cat_words):
+                matched_cat = row
+                break
+
+        if asked_amount is not None and any(k in q_lower for k in ('can i', 'afford', 'spend', 'buy', 'worth', 'okay', 'ok')):
+            if plan['baseline_income'] <= 0 and plan['recommended_monthly_spend'] <= 0:
+                deterministic = (
+                    f"Before spending ₹{asked_amount:,.0f}, please add your monthly income so I can verify "
+                    f"whether it fits inside your 80% safe spending cap."
+                )
+                verdict = 'warning'
+            elif asked_amount > plan['remaining_safe_spend']:
+                over = asked_amount - plan['remaining_safe_spend']
+                deterministic = (
+                    f"Not recommended right now. Spending ₹{asked_amount:,.0f} exceeds your remaining safe monthly "
+                    f"allowance (₹{plan['remaining_safe_spend']:,.0f}) by ₹{over:,.0f} and would cut into your 20% savings target. "
+                    f"Try keeping today's spend near ₹{plan['recommended_daily_spend']:,.0f}."
+                )
+                verdict = 'danger'
+            elif matched_cat and matched_cat['ai_recommended_cap'] > 0 and asked_amount > max(0.0, matched_cat['remaining_to_ai_cap']):
+                deterministic = (
+                    f"Caution on '{matched_cat['category']}': you have ₹{max(0.0, matched_cat['remaining_to_ai_cap']):,.0f} left "
+                    f"in its AI monthly cap (₹{matched_cat['ai_recommended_cap']:,.0f}), even though your overall safe spend has "
+                    f"₹{plan['remaining_safe_spend']:,.0f} left. Consider splitting or delaying part of ₹{asked_amount:,.0f}."
+                )
+                verdict = 'warning'
+            else:
+                after_left = plan['remaining_safe_spend'] - asked_amount
+                new_daily = round(after_left / max(1, plan['remaining_days']), 2)
+                deterministic = (
+                    f"Yes, ₹{asked_amount:,.0f} fits safely! You will still have ₹{after_left:,.0f} left in your "
+                    f"safe monthly allowance (₹{new_daily:,.0f}/day for the remaining {plan['remaining_days']} days) while keeping ₹{plan['target_savings']:,.0f} saved."
+                )
+                verdict = 'success'
+        elif any(k in q_lower for k in ('daily', 'per day', 'today', 'weekly', 'how much')):
+            deterministic = (
+                f"For {month_key}, you should keep total monthly spending under ₹{plan['recommended_monthly_spend']:,.0f} "
+                f"(saving ₹{plan['target_savings']:,.0f}). With ₹{summary['total_expenses']:,.0f} spent so far, "
+                f"your safe daily limit is ₹{plan['recommended_daily_spend']:,.0f}/day (₹{plan['recommended_weekly_spend']:,.0f}/week)."
+            )
+            verdict = 'warning' if plan['struggling_with_expenses'] else 'success'
+        elif any(k in q_lower for k in ('cut', 'reduce', 'save', 'overspend', 'struggl', 'where')):
+            cut_cats = [c for c in plan['category_guidance'] if c['cat_status'] == 'cut_needed']
+            if cut_cats:
+                top_list = '; '.join(
+                    f"{c['category']} (cut ₹{c['spent'] - c['ai_recommended_cap']:,.0f})"
+                    for c in cut_cats[:3]
+                )
+                deterministic = (
+                    f"Your biggest savings opportunity is trimming overspent categories: {top_list}. "
+                    f"Doing this brings you back inside your ₹{plan['recommended_monthly_spend']:,.0f} safe monthly spend."
+                )
+                verdict = 'warning'
+            else:
+                deterministic = (
+                    f"You have no overspent AI categories right now. Maintain ₹{plan['recommended_daily_spend']:,.0f}/day "
+                    f"and sweep at least ₹{plan['target_savings']:,.0f} into savings."
+                )
+                verdict = 'success'
+        else:
+            deterministic = (
+                f"{plan['headline']} Daily safe spend: ₹{plan['recommended_daily_spend']:,.0f}/day. "
+                + (' ' + plan['action_steps'][0] if plan['action_steps'] else '')
+            )
+            verdict = 'warning' if plan['struggling_with_expenses'] else 'info'
+
+        # Optional Gemini API enrichment when configured
+        if gemini_api_key:
+            try:
+                prompt = (
+                    f"You are a concise personal budget coach (INR ₹). User month {month_key}: "
+                    f"income ₹{summary['total_income']:,.0f}, spent ₹{summary['total_expenses']:,.0f}, "
+                    f"recommended monthly cap ₹{plan['recommended_monthly_spend']:,.0f}, "
+                    f"remaining safe daily spend ₹{plan['recommended_daily_spend']:,.0f}. "
+                    f"Question: {clean_q}. Reply in 2-3 clear sentences with concrete ₹ amounts."
+                )
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={gemini_api_key}"
+                req_body = json.dumps({'contents': [{'parts': [{'text': prompt}]}]}).encode('utf-8')
+                req = urllib.request.Request(url, data=req_body, headers={'Content-Type': 'application/json'}, method='POST')
+                with urllib.request.urlopen(req, timeout=4.0) as resp:
+                    payload = json.loads(resp.read().decode('utf-8'))
+                    text = payload['candidates'][0]['content']['parts'][0]['text'].strip()
+                    if text:
+                        return {'answer': text[:650], 'verdict': verdict}
+            except (urllib.error.URLError, KeyError, IndexError, ValueError, OSError):
+                pass
+
+        return {'answer': deterministic, 'verdict': verdict}

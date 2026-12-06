@@ -285,6 +285,62 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // 8. Initialize Charts if present on page
     renderFinanceCharts();
+
+    // 9. AI Spending Advisor Interactive Q&A
+    const aiForm = document.getElementById('aiAskForm');
+    const aiInput = document.getElementById('aiQuestionInput');
+    const aiAnswerText = document.getElementById('aiAnswerText');
+    if (aiForm && aiInput && aiAnswerText) {
+        function askAiAdvisor(question) {
+            const q = String(question || '').trim();
+            if (!q) return;
+            aiAnswerText.textContent = 'Analyzing your budget...';
+            fetch(aiForm.getAttribute('data-endpoint'), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': aiForm.getAttribute('data-csrf') || ''
+                },
+                body: JSON.stringify({
+                    question: q,
+                    month: aiForm.getAttribute('data-month') || ''
+                })
+            })
+                .then(r => r.json())
+                .then(data => {
+                    aiAnswerText.textContent = data.answer || 'Unable to generate guidance right now.';
+                })
+                .catch(() => {
+                    aiAnswerText.textContent = 'Could not reach AI Advisor right now. Please try again.';
+                });
+        }
+
+        aiForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            askAiAdvisor(aiInput.value);
+        });
+
+        document.querySelectorAll('.js-ai-quick-prompt').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                const q = this.getAttribute('data-question') || '';
+                aiInput.value = q;
+                askAiAdvisor(q);
+            });
+        });
+    }
+
+    // 10. App Rating Pill Highlight
+    document.querySelectorAll('.js-rating-pill input[type="radio"]').forEach(function (radio) {
+        radio.addEventListener('change', function () {
+            document.querySelectorAll('.js-rating-pill').forEach(function (pill) {
+                pill.classList.remove('border-success', 'text-success');
+            });
+            if (this.checked) {
+                const parent = this.closest('.js-rating-pill');
+                if (parent) parent.classList.add('border-success', 'text-success');
+            }
+        });
+    });
 });
 
 function renderFinanceCharts() {

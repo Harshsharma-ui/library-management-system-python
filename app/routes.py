@@ -5,7 +5,7 @@ Security Center, Sample Data Guide, Dashboard, Income/Expense Tracking,
 Categories, Monthly Budget, Reports, CSV Exports, and Command Search API.
 """
 
-from datetime import date
+from datetime import date, datetime, timezone
 from functools import wraps
 from flask import (
     Blueprint,
@@ -21,10 +21,35 @@ from flask import (
     g,
 )
 from app.advisor import SavingsAdvisor
+from app.cloud_sync import push_telemetry_to_admin, verify_sync_secret_header
 from app.dataframe import FinanceDataFrame
 from app.models import PROJECT_TEAM, sanitize_text
 
 finance_bp = Blueprint('finance', __name__)
+
+
+def _trigger_admin_sync():
+    """Push sanitized logged-in user telemetry to the separate Admin App if configured."""
+    admin_url = current_app.config.get('ADMIN_SYNC_URL', '')
+    secret = current_app.config.get('SYNC_SHARED_SECRET', '')
+    if not admin_url or not secret:
+        return
+    try:
+        payload = current_app.finance_store.build_logged_in_users_telemetry(SavingsAdvisor)
+        push_telemetry_to_admin(admin_url, secret, payload, async_mode=True)
+    except Exception:
+        pass
+
+
+def _track_user_activity(action, detail=''):
+    """Record user activity for personal accounts and trigger admin sync."""
+    if session.get('auth_mode') == 'user' and session.get('user_id'):
+        try:
+            current_app.finance_store.record_user_activity(session['user_id'], action, detail)
+            g.sync_accounts = True
+            _trigger_admin_sync()
+        except Exception:
+            pass
 
 
 def _client_ip():
@@ -35,7 +60,20 @@ def _client_ip():
 
 
 def _is_authenticated():
-    return session.get('auth_mode') in ('user', 'demo') and bool(session.get('workspace_id'))
+    if not (session.get('auth_mode') in ('user', 'demo') and bool(session.get('workspace_id'))):
+        return False
+    exp_str = session.get('session_expires_at')
+    if exp_str:
+        try:
+            exp = datetime.fromisoformat(exp_str)
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            if datetime.now(timezone.utc) >= exp:
+                session.clear()
+                return False
+        except ValueError:
+            pass
+    return True
 
 
 def login_required(view_func):
@@ -96,19 +134,20 @@ def sample_data_guide():
 
 @finance_bp.route('/login', methods=['GET', 'POST'])
 def login():
-    """Individual user login with salted hash verification and brute-force lockout."""
-    if session.get('auth_mode') == 'user' and session.get('workspace_id'):
+    """Individual user login with salted hash verification, Stay Logged In, and brute-force lockout."""
+    if session.get('auth_mode') == 'user' and session.get('workspace_id') and _is_authenticated():
         return redirect(url_for('finance.dashboard'))
 
     if request.method == 'POST':
         identifier = sanitize_text(request.form.get('username', ''), 120)
         password = request.form.get('password', '')
-        remember_me = bool(request.form.get('remember_me'))
+        stay_logged_in = bool(request.form.get('stay_logged_in') or request.form.get('remember_me'))
         ip = _client_ip()
 
         root_store = current_app.finance_store
         max_attempts = current_app.config.get('MAX_LOGIN_ATTEMPTS', 5)
         lockout_minutes = current_app.config.get('LOCKOUT_DURATION_MINUTES', 15)
+        short_hours = current_app.config.get('SHORT_SESSION_HOURS', 4)
 
         user = root_store.get_user(identifier)
         if not identifier or not password:
@@ -134,23 +173,30 @@ def login():
 
             if user.check_password(password):
                 user.reset_failed_logins()
+                user.mark_logged_in(stay_logged_in=stay_logged_in, short_hours=short_hours)
                 root_store.update_user_account(
                     user,
                     event_action='LOGIN_SUCCESS',
-                    details='Signed in successfully.',
+                    details='Signed in (Stay logged in: 30d).' if stay_logged_in else 'Signed in successfully.',
                     ip=ip,
                     login_success=True,
                 )
                 session.clear()
-                session.permanent = remember_me
+                session.permanent = stay_logged_in
                 session['auth_mode'] = 'user'
                 session['user_id'] = user.username
                 session['user_name'] = user.full_name
                 session['workspace_id'] = f'user:{user.username}'
+                session['stay_logged_in'] = stay_logged_in
+                session['session_expires_at'] = user.session_expires_at
                 g.sync_accounts = True
                 g.sync_workspace = True
+                _trigger_admin_sync()
 
-                flash(f'Welcome back, {user.full_name}!', 'success')
+                msg = f'Welcome back, {user.full_name}!'
+                if stay_logged_in:
+                    msg += ' Stay logged in is active for 30 days.'
+                flash(msg, 'success')
                 next_page = request.args.get('next', '').strip()
                 if next_page.startswith('/') and not next_page.startswith('//'):
                     return redirect(next_page)
@@ -199,7 +245,7 @@ def login():
 @finance_bp.route('/register', methods=['GET', 'POST'])
 def signup():
     """New individual registration starting with a clean, empty personal budget workspace."""
-    if session.get('auth_mode') == 'user' and session.get('workspace_id'):
+    if session.get('auth_mode') == 'user' and session.get('workspace_id') and _is_authenticated():
         return redirect(url_for('finance.dashboard'))
 
     form_data = {}
@@ -209,6 +255,7 @@ def signup():
         email = request.form.get('email', '')
         password = request.form.get('password', '')
         confirm_password = request.form.get('confirm_password', '')
+        stay_logged_in = bool(request.form.get('stay_logged_in'))
         form_data = {'full_name': full_name, 'username': username, 'email': email}
 
         if password != confirm_password:
@@ -216,21 +263,29 @@ def signup():
             return render_template('signup.html', form_data=form_data)
 
         try:
-            user = current_app.finance_store.register_user(
+            root_store = current_app.finance_store
+            user = root_store.register_user(
                 username=username,
                 full_name=full_name,
                 email=email,
                 password=password,
                 ip=_client_ip(),
             )
+            short_hours = current_app.config.get('SHORT_SESSION_HOURS', 4)
+            user.mark_logged_in(stay_logged_in=stay_logged_in, short_hours=short_hours)
+            root_store.update_user_account(user)
+
             session.clear()
-            session.permanent = True
+            session.permanent = stay_logged_in
             session['auth_mode'] = 'user'
             session['user_id'] = user.username
             session['user_name'] = user.full_name
             session['workspace_id'] = f'user:{user.username}'
+            session['stay_logged_in'] = stay_logged_in
+            session['session_expires_at'] = user.session_expires_at
             g.sync_accounts = True
             g.sync_workspace = True
+            _trigger_admin_sync()
 
             flash(
                 f'Account created for {user.full_name}! Your personal budget starts clean — add your income or load Sample Data anytime.',
@@ -268,10 +323,26 @@ def demo_login():
 
 @finance_bp.route('/logout', methods=['POST'])
 def logout():
-    """Clear current user or demo session safely."""
+    """Clear current user or demo session safely and mark user signed out."""
     username = session.get('user_id')
-    if username:
-        current_app.finance_store.record_auth_event(
+    auth_mode = session.get('auth_mode')
+    root_store = current_app.finance_store
+    if auth_mode == 'user' and username:
+        user = root_store.get_user(username)
+        if user:
+            user.mark_logged_out()
+            root_store.update_user_account(
+                user,
+                event_action='LOGOUT',
+                details='Session signed out.',
+                ip=_client_ip(),
+            )
+            g.sync_accounts = True
+            _trigger_admin_sync()
+        else:
+            root_store.record_auth_event('LOGOUT', username, 'Session signed out.', ip=_client_ip())
+    elif username:
+        root_store.record_auth_event(
             'LOGOUT',
             username,
             'Session signed out.',
@@ -294,7 +365,7 @@ def security_center():
 @finance_bp.route('/dashboard')
 @login_required
 def dashboard():
-    """Main personal finance overview with plain-language KPIs, charts, warnings, and tips."""
+    """Main personal finance overview with plain-language KPIs, AI Advisor indicator, charts, warnings, and tips."""
     store, advisor = _get_engine()
     months = advisor.get_available_months()
     active_month = advisor.get_active_month(request.args.get('month'))
@@ -303,6 +374,7 @@ def dashboard():
     category_breakdown = advisor.build_category_breakdown(active_month)
     warnings = advisor.generate_budget_warnings(active_month)
     advice_list = advisor.generate_savings_advice(active_month)
+    ai_plan = advisor.build_ai_spending_plan(active_month)
     comparison_df = advisor.build_monthly_comparison()
 
     tx_df = store.get_transactions_df()
@@ -311,6 +383,16 @@ def dashboard():
     chart_cats = [c for c in category_breakdown if c['spent'] > 0]
     comparison_rows = comparison_df.to_records()
     is_empty_workspace = len(tx_df) == 0 and not summary['budget_configured']
+
+    user_feedback = {'app_rating': 0, 'liked_features': [], 'feedback_note': ''}
+    if session.get('auth_mode') == 'user' and session.get('user_id'):
+        u = current_app.finance_store.get_user(session['user_id'])
+        if u:
+            user_feedback = {
+                'app_rating': u.app_rating,
+                'liked_features': u.liked_features,
+                'feedback_note': u.feedback_note,
+            }
 
     return render_template(
         'dashboard.html',
@@ -321,10 +403,131 @@ def dashboard():
         chart_cats=chart_cats,
         warnings=warnings,
         advice_list=advice_list,
+        ai_plan=ai_plan,
         comparison_rows=comparison_rows,
         recent_transactions=month_tx,
         is_empty_workspace=is_empty_workspace,
+        user_feedback=user_feedback,
     )
+
+
+@finance_bp.route('/ai-advisor')
+@login_required
+def ai_advisor_page():
+    """Dedicated AI Spending Advisor diagnosing expense struggles & showing exact spend limits."""
+    store, advisor = _get_engine()
+    months = advisor.get_available_months()
+    active_month = advisor.get_active_month(request.args.get('month'))
+
+    summary = advisor.build_month_summary(active_month)
+    ai_plan = advisor.build_ai_spending_plan(active_month)
+
+    if session.get('auth_mode') == 'user' and session.get('user_id'):
+        current_app.finance_store.increment_ai_advisor_uses(
+            session['user_id'],
+            f'Opened AI Spending Advisor ({active_month})',
+        )
+        g.sync_accounts = True
+        _trigger_admin_sync()
+
+    return render_template(
+        'ai_advisor.html',
+        months=months,
+        active_month=active_month,
+        summary=summary,
+        ai_plan=ai_plan,
+    )
+
+
+@finance_bp.route('/ai-advisor/apply-budget', methods=['POST'])
+@login_required
+def apply_ai_budget():
+    """Apply the AI Advisor's recommended monthly and per-category caps directly."""
+    store, advisor = _get_engine()
+    active_month = advisor.get_active_month(request.form.get('month'))
+    ai_plan = advisor.build_ai_spending_plan(active_month)
+
+    overall = ai_plan['recommended_monthly_spend']
+    if overall <= 0:
+        flash('Add your monthly income first so the AI Advisor can calculate a safe monthly spending cap.', 'warning')
+        return redirect(url_for('finance.ai_advisor_page', month=active_month))
+
+    store.set_month_budget(active_month, overall, ai_plan['ai_category_caps'])
+    g.sync_workspace = True
+    _track_user_activity('AI_BUDGET_APPLIED', f'Applied AI cap ₹{overall:,.0f} for {active_month}')
+    flash(
+        f"AI Spending Limits applied for {active_month}! Monthly cap set to ₹{overall:,.0f} (saving ₹{ai_plan['target_savings']:,.0f}).",
+        'success',
+    )
+    return redirect(url_for('finance.ai_advisor_page', month=active_month))
+
+
+@finance_bp.route('/api/ai-advisor/ask', methods=['POST'])
+@login_required
+def api_ai_advisor_ask():
+    """Interactive AI Spending Advisor Q&A API."""
+    _, advisor = _get_engine()
+    payload = request.get_json(silent=True) or {}
+    month_key = advisor.get_active_month(payload.get('month'))
+    question = sanitize_text(payload.get('question', ''), 240)
+    gemini_key = current_app.config.get('GEMINI_API_KEY', '')
+
+    result = advisor.answer_advisor_question(month_key, question, gemini_api_key=gemini_key)
+    if session.get('auth_mode') == 'user' and session.get('user_id') and question:
+        current_app.finance_store.increment_ai_advisor_uses(
+            session['user_id'],
+            f'Asked AI Advisor: {question[:70]}',
+        )
+        g.sync_accounts = True
+        _trigger_admin_sync()
+    return jsonify(result)
+
+
+@finance_bp.route('/feedback', methods=['POST'])
+@login_required
+def submit_feedback():
+    """Submit user satisfaction rating & feedback on how much they like BudgetAdvisor."""
+    if session.get('auth_mode') != 'user' or not session.get('user_id'):
+        flash('Create a free personal account to save your rating.', 'info')
+        return redirect(url_for('finance.dashboard'))
+
+    rating = request.form.get('rating', 0)
+    liked_features = request.form.getlist('liked_features')
+    feedback_note = request.form.get('feedback_note', '')
+    try:
+        current_app.finance_store.set_user_feedback(
+            session['user_id'],
+            rating=rating,
+            liked_features=liked_features,
+            feedback_note=feedback_note,
+        )
+        g.sync_accounts = True
+        _trigger_admin_sync()
+        flash('Thanks for rating BudgetAdvisor! Your feedback helps improve your advisor.', 'success')
+    except ValueError as err:
+        flash(str(err), 'danger')
+    return redirect(request.referrer or url_for('finance.dashboard'))
+
+
+@finance_bp.route('/api/feedback', methods=['POST'])
+@login_required
+def api_submit_feedback():
+    """JSON endpoint for saving app liking rating & feedback."""
+    if session.get('auth_mode') != 'user' or not session.get('user_id'):
+        return jsonify({'error': 'Personal account required'}), 403
+    payload = request.get_json(silent=True) or {}
+    try:
+        user = current_app.finance_store.set_user_feedback(
+            session['user_id'],
+            rating=payload.get('rating', 0),
+            liked_features=payload.get('liked_features', []),
+            feedback_note=payload.get('feedback_note', ''),
+        )
+        g.sync_accounts = True
+        _trigger_admin_sync()
+        return jsonify({'ok': True, 'app_rating': user.app_rating})
+    except ValueError as err:
+        return jsonify({'error': str(err)}), 400
 
 
 @finance_bp.route('/income', methods=['GET', 'POST'])
@@ -345,6 +548,7 @@ def add_income():
                 notes=request.form.get('notes', ''),
             )
             g.sync_workspace = True
+            _track_user_activity('INCOME_ADDED', f"{record.title} (+₹{record.amount:,.0f})")
             flash(f"Recorded income '{record.title}' (₹{record.amount:,.2f}).", 'success')
             return redirect(url_for('finance.add_income', month=record.month_key))
         except ValueError as err:
@@ -389,6 +593,7 @@ def add_expense():
                 notes=request.form.get('notes', ''),
             )
             g.sync_workspace = True
+            _track_user_activity('EXPENSE_ADDED', f"{record.title} (-₹{record.amount:,.0f})")
             breakdown = advisor.build_category_breakdown(record.month_key)
             cat_row = next((c for c in breakdown if c['category'] == record.category), None)
             if cat_row and cat_row['status'] == 'exceeded':
@@ -512,6 +717,7 @@ def monthly_budget():
                 cat_limits[c['name']] = request.form.get(field_key, 0)
             store.set_month_budget(selected_month, overall_limit, cat_limits)
             g.sync_workspace = True
+            _track_user_activity('BUDGET_SAVED', f"Set {selected_month} cap ₹{float(overall_limit or 0):,.0f}")
             flash(f"Saved monthly budget limit for {selected_month}.", 'success')
             return redirect(url_for('finance.monthly_budget', month=selected_month))
         except ValueError as err:
@@ -610,6 +816,7 @@ def reset_sample():
     store, _ = _get_engine()
     store.reset_to_sample_data()
     g.sync_workspace = True
+    _track_user_activity('SAMPLE_LOADED', 'Loaded multi-month sample data')
     flash('Sample multi-month personal finance dataset loaded into your current view.', 'info')
     return redirect(url_for('finance.dashboard'))
 
@@ -621,6 +828,7 @@ def clear_workspace():
     store, _ = _get_engine()
     store.clear_workspace()
     g.sync_workspace = True
+    _track_user_activity('WORKSPACE_CLEARED', 'Reset workspace to empty state')
     flash('Workspace cleared! You now have a clean slate to enter your own numbers.', 'success')
     return redirect(url_for('finance.dashboard'))
 
@@ -655,3 +863,23 @@ def api_search():
             or q in str(r.get('date', '')).lower()
         )
     return jsonify({'transactions': df.head(8).to_records()})
+
+
+@finance_bp.route('/api/internal/telemetry')
+def api_internal_telemetry():
+    """
+    Secret-authenticated endpoint consumed ONLY by the separate Monthly Advisor Admin App.
+    Exposes sanitized metrics exclusively for currently logged-in registered users.
+    """
+    provided = request.headers.get('X-Sync-Secret', '')
+    if not provided:
+        auth_header = request.headers.get('Authorization', '')
+        if auth_header.startswith('Bearer '):
+            provided = auth_header[7:].strip()
+
+    expected = current_app.config.get('SYNC_SHARED_SECRET', '')
+    if not verify_sync_secret_header(expected, provided):
+        return jsonify({'error': 'Unauthorized sync request'}), 401
+
+    snapshot = current_app.finance_store.build_logged_in_users_telemetry(SavingsAdvisor)
+    return jsonify(snapshot)

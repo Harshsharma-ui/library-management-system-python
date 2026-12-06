@@ -188,6 +188,18 @@ class UserAccount:
         created_at=None,
         failed_attempts=0,
         locked_until=None,
+        is_logged_in=False,
+        stay_logged_in=False,
+        last_login_at=None,
+        last_active_at=None,
+        session_expires_at=None,
+        login_count=0,
+        app_rating=0,
+        liked_features=None,
+        feedback_note='',
+        rated_at=None,
+        ai_advisor_uses=0,
+        recent_activities=None,
     ):
         self.username = validate_username(username)
         clean_full = sanitize_text(full_name, 100)
@@ -199,6 +211,22 @@ class UserAccount:
         self.created_at = created_at or datetime.now(timezone.utc).isoformat()
         self.failed_attempts = int(failed_attempts or 0)
         self.locked_until = locked_until
+        self.is_logged_in = bool(is_logged_in)
+        self.stay_logged_in = bool(stay_logged_in)
+        self.last_login_at = last_login_at
+        self.last_active_at = last_active_at
+        self.session_expires_at = session_expires_at
+        self.login_count = int(login_count or 0)
+        try:
+            rating_val = int(app_rating or 0)
+        except (TypeError, ValueError):
+            rating_val = 0
+        self.app_rating = max(0, min(5, rating_val))
+        self.liked_features = [sanitize_text(f, 50) for f in (liked_features or []) if str(f).strip()][:8]
+        self.feedback_note = sanitize_text(feedback_note, 240)
+        self.rated_at = rated_at
+        self.ai_advisor_uses = int(ai_advisor_uses or 0)
+        self.recent_activities = list(recent_activities or [])[:25]
 
     def set_password(self, raw_password):
         """Validate strength and store salted password hash."""
@@ -244,6 +272,53 @@ class UserAccount:
         self.failed_attempts = 0
         self.locked_until = None
 
+    def mark_logged_in(self, stay_logged_in=False, short_hours=4):
+        """Mark account session as actively logged in with expiry tracking."""
+        now = datetime.now(timezone.utc)
+        self.is_logged_in = True
+        self.stay_logged_in = bool(stay_logged_in)
+        self.last_login_at = now.isoformat()
+        self.last_active_at = now.isoformat()
+        delta = timedelta(days=30) if self.stay_logged_in else timedelta(hours=max(1, int(short_hours)))
+        self.session_expires_at = (now + delta).isoformat()
+        self.login_count += 1
+        self.record_activity(
+            'LOGIN',
+            'Signed in with Stay Logged In (30d)' if self.stay_logged_in else 'Signed in (standard session)',
+        )
+
+    def mark_logged_out(self):
+        """Mark account session as signed out."""
+        self.is_logged_in = False
+        self.stay_logged_in = False
+        self.session_expires_at = None
+        self.last_active_at = datetime.now(timezone.utc).isoformat()
+        self.record_activity('LOGOUT', 'Signed out of workspace')
+
+    def is_session_currently_active(self):
+        """Return True only when user is logged in and session window has not expired."""
+        if not self.is_logged_in:
+            return False
+        if not self.session_expires_at:
+            return True
+        try:
+            exp = datetime.fromisoformat(self.session_expires_at)
+            if exp.tzinfo is None:
+                exp = exp.replace(tzinfo=timezone.utc)
+            return datetime.now(timezone.utc) < exp
+        except ValueError:
+            return True
+
+    def record_activity(self, action, detail=''):
+        """Prepend an activity item for user telemetry and admin visibility."""
+        self.last_active_at = datetime.now(timezone.utc).isoformat()
+        self.recent_activities.insert(0, {
+            'timestamp': self.last_active_at,
+            'action': sanitize_text(action, 40),
+            'detail': sanitize_text(detail, 140),
+        })
+        self.recent_activities = self.recent_activities[:25]
+
     def to_dict(self):
         return {
             'username': self.username,
@@ -253,6 +328,18 @@ class UserAccount:
             'created_at': self.created_at,
             'failed_attempts': self.failed_attempts,
             'locked_until': self.locked_until,
+            'is_logged_in': self.is_logged_in,
+            'stay_logged_in': self.stay_logged_in,
+            'last_login_at': self.last_login_at,
+            'last_active_at': self.last_active_at,
+            'session_expires_at': self.session_expires_at,
+            'login_count': self.login_count,
+            'app_rating': self.app_rating,
+            'liked_features': self.liked_features,
+            'feedback_note': self.feedback_note,
+            'rated_at': self.rated_at,
+            'ai_advisor_uses': self.ai_advisor_uses,
+            'recent_activities': self.recent_activities,
         }
 
     @classmethod
@@ -265,4 +352,16 @@ class UserAccount:
             created_at=payload.get('created_at'),
             failed_attempts=payload.get('failed_attempts', 0),
             locked_until=payload.get('locked_until'),
+            is_logged_in=payload.get('is_logged_in', False),
+            stay_logged_in=payload.get('stay_logged_in', False),
+            last_login_at=payload.get('last_login_at'),
+            last_active_at=payload.get('last_active_at'),
+            session_expires_at=payload.get('session_expires_at'),
+            login_count=payload.get('login_count', 0),
+            app_rating=payload.get('app_rating', 0),
+            liked_features=payload.get('liked_features', []),
+            feedback_note=payload.get('feedback_note', ''),
+            rated_at=payload.get('rated_at'),
+            ai_advisor_uses=payload.get('ai_advisor_uses', 0),
+            recent_activities=payload.get('recent_activities', []),
         )

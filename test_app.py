@@ -256,3 +256,130 @@ def test_vercel_wsgi_routing(client):
         status, body = invoke(qs)
         assert status == '200 OK'
         assert marker in body
+
+
+def test_stay_logged_in_and_session_mode(client):
+    """Verify Stay Logged In persists 30-day session vs standard browser session."""
+    _signup_and_login(client, username='stay_user', email='stay@example.com')
+    client.post('/logout', follow_redirects=True)
+
+    # Login WITH stay_logged_in checked
+    res_stay = client.post('/login', data={
+        'username': 'stay_user',
+        'password': 'Password123',
+        'stay_logged_in': '1',
+    }, follow_redirects=True)
+    assert res_stay.status_code == 200
+    assert b'Stay logged in is active for 30 days' in res_stay.data
+    with client.session_transaction() as sess:
+        assert sess.permanent is True
+        assert sess.get('stay_logged_in') is True
+
+    # Logout and login WITHOUT stay_logged_in
+    client.post('/logout', follow_redirects=True)
+    res_std = client.post('/login', data={
+        'username': 'stay_user',
+        'password': 'Password123',
+    }, follow_redirects=True)
+    assert res_std.status_code == 200
+    with client.session_transaction() as sess:
+        assert sess.permanent is False
+        assert sess.get('stay_logged_in') is False
+
+
+def test_ai_advisor_detects_struggle_recommends_spend_and_applies_budget(client):
+    """Verify AI Advisor detects overspending, computes exact spend limits, answers Q&A, and applies caps."""
+    _signup_and_login(client, username='ai_user', email='ai@example.com')
+
+    # Add income 50000 and heavy expenses 48000 (96% spent -> struggling with expenses!)
+    client.post('/income', data={
+        'title': 'Salary',
+        'amount': '50000',
+        'category': 'Salary & Stipend',
+        'date': '2026-12-01',
+    }, follow_redirects=True)
+    client.post('/expense', data={
+        'title': 'Luxury Shopping',
+        'amount': '30000',
+        'category': 'Shopping & Essentials',
+        'date': '2026-12-02',
+    }, follow_redirects=True)
+    client.post('/expense', data={
+        'title': 'Dining Out',
+        'amount': '18000',
+        'category': 'Food & Dining',
+        'date': '2026-12-03',
+    }, follow_redirects=True)
+
+    res_ai = client.get('/ai-advisor?month=2026-12')
+    assert res_ai.status_code == 200
+    # 80% of 50,000 = 40,000 recommended monthly spend, 10,000 target savings
+    assert b'40,000' in res_ai.data
+    assert b'10,000' in res_ai.data
+    assert b'Overspending Alert' in res_ai.data or b'Needs Expense Control' in res_ai.data
+
+    # Interactive Q&A endpoint
+    ask_res = client.post('/api/ai-advisor/ask', json={
+        'month': '2026-12',
+        'question': 'Can I spend 5000 on shopping today?',
+    })
+    assert ask_res.status_code == 200
+    ask_data = ask_res.get_json()
+    assert 'not recommended' in ask_data['answer'].lower() or 'exceeds' in ask_data['answer'].lower()
+
+    # Apply AI recommended limits directly to Monthly Budget
+    apply_res = client.post('/ai-advisor/apply-budget', data={'month': '2026-12'}, follow_redirects=True)
+    assert apply_res.status_code == 200
+    assert b'AI Spending Limits applied for 2026-12' in apply_res.data
+
+    budget_res = client.get('/budget?month=2026-12')
+    assert b'value="40000"' in budget_res.data
+
+
+def test_app_rating_and_logged_in_only_telemetry_api(client):
+    """Verify internal telemetry API requires secret and returns ONLY currently logged-in users."""
+    # Unauthorized without secret
+    unauth = client.get('/api/internal/telemetry')
+    assert unauth.status_code == 401
+
+    # User 1 signs up, adds data, submits 5-star app rating, and stays logged in
+    _signup_and_login(client, username='active_alice', email='alice@example.com')
+    client.post('/income', data={
+        'title': 'Salary',
+        'amount': '60000',
+        'category': 'Salary & Stipend',
+        'date': '2026-12-01',
+    }, follow_redirects=True)
+    client.post('/expense', data={
+        'title': 'Groceries',
+        'amount': '12000',
+        'category': 'Food & Dining',
+        'date': '2026-12-02',
+    }, follow_redirects=True)
+    fb_res = client.post('/api/feedback', json={
+        'rating': 5,
+        'liked_features': ['AI Spending Advisor', 'Savings Reports'],
+        'feedback_note': 'Super clean and helpful!',
+    })
+    assert fb_res.status_code == 200
+
+    # User 2 signs up then logs out -> MUST NOT appear in logged-in telemetry
+    with client.application.test_client() as client2:
+        _signup_and_login(client2, username='loggedout_bob', email='bob@example.com')
+        client2.post('/logout', follow_redirects=True)
+
+    # Demo login -> MUST NOT appear in logged-in personal users telemetry
+    with client.application.test_client() as demo_client:
+        demo_client.post('/demo-login', follow_redirects=True)
+
+    secret = client.application.config['SYNC_SHARED_SECRET']
+    snap_res = client.get('/api/internal/telemetry', headers={'X-Sync-Secret': secret})
+    assert snap_res.status_code == 200
+    snap = snap_res.get_json()
+    assert snap['logged_in_count'] == 1
+    usernames = [u['username'] for u in snap['users']]
+    assert usernames == ['active_alice']
+    alice = snap['users'][0]
+    assert alice['app_rating'] == 5
+    assert alice['month_savings'] == 48000.0
+    assert 'password_hash' not in alice

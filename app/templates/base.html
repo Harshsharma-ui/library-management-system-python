@@ -49,6 +49,9 @@
                 <a class="v-nav-link {% if request.endpoint == 'finance.dashboard' %}active{% endif %}" href="{{ url_for('finance.dashboard') }}">
                     <span class="v-nav-link-left"><i class="bi bi-grid"></i> Dashboard</span>
                 </a>
+                <a class="v-nav-link {% if request.endpoint == 'finance.ai_advisor_page' %}active{% endif %}" href="{{ url_for('finance.ai_advisor_page') }}">
+                    <span class="v-nav-link-left"><i class="bi bi-robot"></i> AI Spending Advisor</span>
+                </a>
                 <a class="v-nav-link {% if request.endpoint == 'finance.sample_data_guide' %}active{% endif %}" href="{{ url_for('finance.sample_data_guide') }}">
                     <span class="v-nav-link-left"><i class="bi bi-stars"></i> Sample Data &amp; Guide</span>
                 </a>
@@ -338,6 +341,7 @@
                     </div>
                     <div class="v-nav-group-label">Screens</div>
                     <a href="{{ url_for('finance.dashboard') }}" class="v-cmd-item"><span><i class="bi bi-grid me-2 text-muted"></i>Dashboard</span><span class="v-kbd">Go</span></a>
+                    <a href="{{ url_for('finance.ai_advisor_page') }}" class="v-cmd-item"><span><i class="bi bi-robot me-2 text-muted"></i>AI Spending Advisor</span><span class="v-kbd">Go</span></a>
                     <a href="{{ url_for('finance.add_income') }}" class="v-cmd-item"><span><i class="bi bi-arrow-down-left-circle me-2 text-muted"></i>Add Income</span><span class="v-kbd">Go</span></a>
                     <a href="{{ url_for('finance.add_expense') }}" class="v-cmd-item"><span><i class="bi bi-arrow-up-right-circle me-2 text-muted"></i>Add Expense</span><span class="v-kbd">Go</span></a>
                     <a href="{{ url_for('finance.monthly_budget') }}" class="v-cmd-item"><span><i class="bi bi-sliders me-2 text-muted"></i>Set Monthly Budget</span><span class="v-kbd">Go</span></a>

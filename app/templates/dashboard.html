@@ -145,6 +145,64 @@
     </div>
 </div>
 
+<!-- AI Spending Advisor Indicator & Guidance -->
+<div class="v-card mb-4">
+    <div class="v-card-header flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-2">
+            <h2 class="v-section-title mb-0"><i class="bi bi-robot me-2"></i>AI Spending Advisor</h2>
+            <span class="badge {% if ai_plan.health_status == 'critical' %}badge-exceeded{% elif ai_plan.health_status == 'needs_attention' %}badge-warning{% elif ai_plan.health_status == 'disciplined' %}badge-healthy{% else %}v-pill text-white{% endif %}">
+                {{ ai_plan.health_label }}
+            </span>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if ai_plan.recommended_monthly_spend > 0 %}
+                <form method="POST" action="{{ url_for('finance.apply_ai_budget') }}" class="d-inline">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="month" value="{{ active_month }}">
+                    <button type="submit" class="btn-v-secondary py-1 px-2" style="font-size:0.75rem;">
+                        <i class="bi bi-magic"></i> Apply AI Limits
+                    </button>
+                </form>
+            {% endif %}
+            <a href="{{ url_for('finance.ai_advisor_page', month=active_month) }}" class="btn-v-primary py-1 px-2" style="font-size:0.75rem;">
+                Open AI Advisor &amp; Ask &rarr;
+            </a>
+        </div>
+    </div>
+    <div class="v-card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-lg-7">
+                <p class="small text-white fw-medium mb-2">{{ ai_plan.headline }}</p>
+                {% if ai_plan.action_steps %}
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for step in ai_plan.action_steps[:2] %}
+                            <span class="v-pill"><i class="bi bi-lightbulb me-1 text-warning"></i>{{ step }}</span>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            </div>
+            <div class="col-lg-5">
+                <div class="row g-2">
+                    <div class="col-6">
+                        <div class="p-2 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                            <div class="text-muted" style="font-size:0.7rem;">Should Spend / Month</div>
+                            <div class="v-mono fw-semibold text-white">₹{{ "{:,.0f}".format(ai_plan.recommended_monthly_spend) }}</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-2 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                            <div class="text-muted" style="font-size:0.7rem;">Safe Daily Allowance</div>
+                            <div class="v-mono fw-semibold {% if ai_plan.recommended_daily_spend <= 0 %}text-danger{% else %}text-success{% endif %}">
+                                ₹{{ "{:,.0f}".format(ai_plan.recommended_daily_spend) }}/day
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Budget Warnings + Savings Advisor Row -->
 <div class="row g-4 mb-4">
     <div class="col-lg-6">
@@ -330,4 +388,51 @@
         </div>
     </div>
 </div>
+
+{% if not current_account.is_demo %}
+<!-- App Liking & Satisfaction Feedback Card -->
+<div class="v-card mt-4">
+    <div class="v-card-header flex-wrap gap-2">
+        <h2 class="v-section-title"><i class="bi bi-heart me-2 text-danger"></i>How Much Are You Liking BudgetAdvisor?</h2>
+        {% if user_feedback.app_rating > 0 %}
+            <span class="badge badge-healthy">Your Rating: {{ user_feedback.app_rating }}/5 ★</span>
+        {% endif %}
+    </div>
+    <div class="v-card-body">
+        <form method="POST" action="{{ url_for('finance.submit_feedback') }}" class="row g-3 align-items-end">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="col-md-4">
+                <label class="form-label">Rate Your Experience (1–5)</label>
+                <div class="d-flex gap-2" id="starRatingGroup">
+                    {% for n in range(1, 6) %}
+                        <label class="btn-v-secondary px-2 py-1 mb-0 js-rating-pill {% if user_feedback.app_rating == n %}border-success text-success{% endif %}" style="cursor:pointer;">
+                            <input type="radio" name="rating" value="{{ n }}" class="d-none" {% if user_feedback.app_rating == n %}checked{% endif %} required>
+                            {{ n }} ★
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="col-md-5">
+                <label for="feedbackNote" class="form-label">What helps you save the most? (Optional)</label>
+                <input type="text" id="feedbackNote" name="feedback_note" class="form-control" maxlength="240"
+                       value="{{ user_feedback.feedback_note }}" placeholder="e.g. AI spending limits helped me cut food costs!">
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn-v-primary w-100 py-2">
+                    <i class="bi bi-send-check"></i> Save Rating
+                </button>
+            </div>
+            <div class="col-12 d-flex flex-wrap gap-3 pt-1">
+                {% for feat in ['AI Spending Advisor', 'Budget Warnings', 'Easy Expense Tracking', 'Savings Reports'] %}
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="liked_features" value="{{ feat }}"
+                               id="feat_{{ loop.index }}" {% if feat in user_feedback.liked_features %}checked{% endif %}>
+                        <label class="form-check-label small text-muted" for="feat_{{ loop.index }}">{{ feat }}</label>
+                    </div>
+                {% endfor %}
+            </div>
+        </form>
+    </div>
+</div>
+{% endif %}
 {% endblock %}

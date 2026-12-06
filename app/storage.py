@@ -7,6 +7,7 @@ sample dataset loading, and exception-safe CRUD operations.
 from datetime import datetime, timezone
 import json
 import os
+from app.cloud_sync import upstash_get_json, upstash_set_json
 from app.dataframe import FinanceDataFrame
 from app.models import (
     DEFAULT_CATEGORIES,
@@ -187,9 +188,13 @@ class WorkspaceStore:
 class FinanceStore:
     """File I/O manager storing user accounts, isolated workspaces, and security audit logs."""
 
-    def __init__(self, data_file_path, sample_file_path):
+    CLOUD_KEY = 'budgetadvisor:root_v1'
+
+    def __init__(self, data_file_path, sample_file_path, upstash_url='', upstash_token=''):
         self.data_file_path = data_file_path
         self.sample_file_path = sample_file_path
+        self.upstash_url = (upstash_url or '').strip()
+        self.upstash_token = (upstash_token or '').strip()
         self._ensure_initialized()
 
     def _empty_workspace_payload(self):
@@ -216,13 +221,23 @@ class FinanceStore:
             os.makedirs(parent_dir, exist_ok=True)
 
         if not os.path.exists(self.data_file_path):
-            self.save_root_data(self._default_root_payload())
+            initial = None
+            if self.upstash_url and self.upstash_token:
+                initial = upstash_get_json(self.upstash_url, self.upstash_token, self.CLOUD_KEY)
+            self.save_root_data(initial if isinstance(initial, dict) else self._default_root_payload())
 
     def load_root_data(self):
-        """Read root JSON storage from disk with exception handling & legacy schema migration."""
+        """Read root JSON storage from disk (and optional cloud KV) with fallback handling."""
+        data = None
+        if self.upstash_url and self.upstash_token:
+            cloud_data = upstash_get_json(self.upstash_url, self.upstash_token, self.CLOUD_KEY)
+            if isinstance(cloud_data, dict) and 'workspaces' in cloud_data:
+                data = cloud_data
+
         try:
-            with open(self.data_file_path, 'r', encoding='utf-8') as fp:
-                data = json.load(fp)
+            if data is None:
+                with open(self.data_file_path, 'r', encoding='utf-8') as fp:
+                    data = json.load(fp)
             if not isinstance(data, dict):
                 raise ValueError('Invalid data schema.')
 
@@ -251,7 +266,7 @@ class FinanceStore:
             return fallback
 
     def save_root_data(self, data):
-        """Write updated root state cleanly to JSON storage."""
+        """Write updated root state cleanly to JSON storage (and optional cloud KV)."""
         parent_dir = os.path.dirname(self.data_file_path)
         if parent_dir and not os.path.exists(parent_dir):
             os.makedirs(parent_dir, exist_ok=True)
@@ -261,6 +276,9 @@ class FinanceStore:
                 json.dump(data, fp, indent=2)
         except OSError as exc:
             raise RuntimeError(f'Unable to write finance store: {exc}') from exc
+
+        if self.upstash_url and self.upstash_token:
+            upstash_set_json(self.upstash_url, self.upstash_token, self.CLOUD_KEY, data)
 
     def _load_sample_payload(self):
         """Load bundled sample dataset via File I/O."""
@@ -399,6 +417,129 @@ class FinanceStore:
             'failed_attempts': int(stats.get('failed_attempts', 0)),
             'locked_accounts': locked_count,
             'recent_events': logs[:8],
+        }
+
+    # --- User Activity, App Liking & Interconnected Admin Telemetry ---
+
+    def record_user_activity(self, username, action, detail=''):
+        """Record an activity entry on an individual user's account."""
+        if not username or username == 'demo':
+            return
+        user = self.get_user(username)
+        if not user:
+            return
+        user.record_activity(action, detail)
+        self.update_user_account(user)
+
+    def increment_ai_advisor_uses(self, username, detail='Viewed AI Spending Advisor'):
+        """Increment AI advisor usage counter and log activity."""
+        if not username or username == 'demo':
+            return
+        user = self.get_user(username)
+        if not user:
+            return
+        user.ai_advisor_uses += 1
+        user.record_activity('AI_ADVISOR', detail)
+        self.update_user_account(user)
+
+    def set_user_feedback(self, username, rating, liked_features=None, feedback_note=''):
+        """Save user's 1-5 star app rating and feedback for Admin visibility."""
+        if not username or username == 'demo':
+            raise ValueError('Sign in with a personal account to submit feedback.')
+        user = self.get_user(username)
+        if not user:
+            raise ValueError('User account not found.')
+        try:
+            clean_rating = int(rating)
+        except (TypeError, ValueError) as exc:
+            raise ValueError('Rating must be between 1 and 5.') from exc
+        if clean_rating < 1 or clean_rating > 5:
+            raise ValueError('Rating must be between 1 and 5.')
+
+        user.app_rating = clean_rating
+        user.liked_features = [sanitize_text(f, 50) for f in (liked_features or []) if str(f).strip()][:8]
+        user.feedback_note = sanitize_text(feedback_note, 240)
+        user.rated_at = datetime.now(timezone.utc).isoformat()
+        user.record_activity('APP_RATING', f'Rated app {clean_rating}/5 stars')
+        self.update_user_account(user)
+        return user
+
+    def build_logged_in_users_telemetry(self, advisor_cls):
+        """Return sanitized telemetry ONLY for currently logged-in registered users."""
+        root = self.load_root_data()
+        users = root.get('users', {})
+        logged_in_users = []
+
+        for uname, udata in users.items():
+            try:
+                user = UserAccount.from_dict(udata)
+            except ValueError:
+                continue
+
+            # Strict requirement: ONLY expose currently logged-in users to the Admin App
+            if not user.is_session_currently_active():
+                continue
+
+            ws_id = f'user:{user.username}'
+            ws_store = self.for_workspace(ws_id)
+            advisor = advisor_cls(ws_store)
+            active_month = advisor.get_active_month()
+            summary = advisor.build_month_summary(active_month)
+            ai_plan = advisor.build_ai_spending_plan(active_month)
+
+            df = ws_store.get_transactions_df()
+            total_income_all = df.where(tx_type='income').sum('amount')
+            total_expenses_all = df.where(tx_type='expense').sum('amount')
+            total_savings_all = round(max(0.0, total_income_all - total_expenses_all), 2)
+
+            # Liking score blends explicit 1-5 rating with engagement when unrated
+            if user.app_rating > 0:
+                app_liked_pct = round((user.app_rating / 5.0) * 100, 1)
+            else:
+                engagement = min(100.0, 40.0 + len(df) * 5.0 + user.ai_advisor_uses * 10.0)
+                app_liked_pct = round(engagement, 1) if len(df) > 0 or user.ai_advisor_uses > 0 else 0.0
+
+            logged_in_users.append({
+                'username': user.username,
+                'full_name': user.full_name,
+                'email': user.email,
+                'is_logged_in': True,
+                'stay_logged_in': user.stay_logged_in,
+                'last_login_at': user.last_login_at,
+                'last_active_at': user.last_active_at,
+                'session_expires_at': user.session_expires_at,
+                'login_count': user.login_count,
+                'active_month': active_month,
+                'month_income': summary['total_income'],
+                'month_expenses': summary['total_expenses'],
+                'month_savings': summary['savings'],
+                'month_balance': summary['balance'],
+                'savings_rate': summary['savings_rate'],
+                'total_savings_all_time': total_savings_all,
+                'budget_limit': summary['overall_limit'],
+                'budget_used_pct': summary['budget_used_pct'],
+                'budget_status': summary['budget_status'],
+                'transaction_count': len(df),
+                'ai_health_status': ai_plan['health_status'],
+                'ai_health_label': ai_plan['health_label'],
+                'ai_recommended_monthly_spend': ai_plan['recommended_monthly_spend'],
+                'ai_recommended_daily_spend': ai_plan['recommended_daily_spend'],
+                'ai_needs_help': ai_plan['struggling_with_expenses'],
+                'ai_advisor_uses': user.ai_advisor_uses,
+                'app_rating': user.app_rating,
+                'app_liked_pct': app_liked_pct,
+                'liked_features': user.liked_features,
+                'feedback_note': user.feedback_note,
+                'rated_at': user.rated_at,
+                'recent_activities': user.recent_activities[:12],
+            })
+
+        logged_in_users.sort(key=lambda u: str(u.get('last_active_at') or ''), reverse=True)
+        return {
+            'source_app': 'monthly-budget-advisor',
+            'generated_at': datetime.now(timezone.utc).isoformat(),
+            'logged_in_count': len(logged_in_users),
+            'users': logged_in_users,
         }
 
     # --- Cookie State Sync Helpers for Stateless Serverless Environments ---

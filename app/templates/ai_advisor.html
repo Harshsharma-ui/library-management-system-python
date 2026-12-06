@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block title %}AI Spending Advisor - BudgetAdvisor{% endblock %}
+{% block topbar_context %}AI Advisor ({{ active_month }}){% endblock %}
+
+{% block content %}
+<div class="v-page-header">
+    <div>
+        <div class="d-inline-flex align-items-center gap-2 mb-2">
+            <span class="badge {% if ai_plan.health_status == 'critical' %}badge-exceeded{% elif ai_plan.health_status == 'needs_attention' %}badge-warning{% elif ai_plan.health_status == 'disciplined' %}badge-healthy{% else %}v-pill text-white{% endif %}">
+                <i class="bi bi-robot me-1"></i> {{ ai_plan.health_label }}
+            </span>
+            {% if ai_plan.health_score > 0 %}
+                <span class="v-pill">Expense Control Score: <strong class="text-white ms-1">{{ ai_plan.health_score }}/100</strong></span>
+            {% endif %}
+        </div>
+        <h1 class="v-page-title">AI Spending &amp; Expense Control Advisor</h1>
+        <p class="v-page-subtitle">
+            Detects overspending early and calculates exactly how much you should spend monthly, weekly, daily, and per category.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+        <form method="GET" action="{{ url_for('finance.ai_advisor_page') }}" class="d-flex align-items-center gap-2">
+            <label for="aiMonthSelect" class="small text-muted mb-0">Month:</label>
+            <select id="aiMonthSelect" name="month" class="form-select form-select-sm" style="width:130px;" onchange="this.form.submit()">
+                {% for m in months %}
+                    <option value="{{ m }}" {% if m == active_month %}selected{% endif %}>{{ m }}</option>
+                {% endfor %}
+            </select>
+        </form>
+        {% if ai_plan.recommended_monthly_spend > 0 %}
+            <form method="POST" action="{{ url_for('finance.apply_ai_budget') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="month" value="{{ active_month }}">
+                <button type="submit" class="btn-v-primary">
+                    <i class="bi bi-magic"></i> Apply AI Spending Limits
+                </button>
+            </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Diagnosis Banner -->
+<div class="v-card mb-4">
+    <div class="v-card-body">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <div class="small text-uppercase fw-semibold mb-1" style="letter-spacing:0.05em;color:{% if ai_plan.struggling_with_expenses %}var(--v-amber-text){% else %}var(--v-green-text){% endif %};">
+                    {% if ai_plan.struggling_with_expenses %}
+                        <i class="bi bi-exclamation-diamond me-1"></i> Expense Control Guidance
+                    {% else %}
+                        <i class="bi bi-stars me-1"></i> AI Budget Summary
+                    {% endif %}
+                </div>
+                <p class="text-white fw-medium mb-2">{{ ai_plan.headline }}</p>
+                <div class="d-flex flex-wrap gap-2">
+                    {% for step in ai_plan.action_steps %}
+                        <span class="v-pill text-white"><i class="bi bi-check2-circle me-1 text-success"></i>{{ step }}</span>
+                    {% endfor %}
+                </div>
+            </div>
+            {% if ai_plan.health_score > 0 %}
+                <div class="text-lg-end flex-shrink-0" style="min-width:165px;">
+                    <div class="small text-muted mb-1">Control Score</div>
+                    <div class="v-mono fs-2 fw-bold text-white">{{ ai_plan.health_score }}<span class="fs-6 text-muted">/100</span></div>
+                    <div class="v-progress mt-1">
+                        <div class="v-progress-bar" style="width:{{ ai_plan.health_score }}%;background:{% if ai_plan.health_score < 45 %}var(--v-red){% elif ai_plan.health_score < 70 %}var(--v-amber){% else %}var(--v-green){% endif %};"></div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- 4 Concrete "How Much You Should Spend" Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">You Should Spend (Monthly Cap)</div>
+            <div class="stat-number text-white">₹{{ "{:,.0f}".format(ai_plan.recommended_monthly_spend) }}</div>
+            <div class="text-muted small mt-2">
+                80% of {% if ai_plan.used_historical_income %}avg {% endif %}income (₹{{ "{:,.0f}".format(ai_plan.baseline_income) }})
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">Safe Daily Allowance</div>
+            <div class="stat-number {% if ai_plan.recommended_daily_spend <= 0 %}text-danger{% else %}text-success{% endif %}">
+                ₹{{ "{:,.0f}".format(ai_plan.recommended_daily_spend) }}/day
+            </div>
+            <div class="text-muted small mt-2">
+                For next {{ ai_plan.remaining_days }} day(s) &bull; pace: ₹{{ "{:,.0f}".format(ai_plan.current_daily_burn) }}/day
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">Safe Weekly Spend</div>
+            <div class="stat-number text-white">₹{{ "{:,.0f}".format(ai_plan.recommended_weekly_spend) }}</div>
+            <div class="text-muted small mt-2">
+                Remaining safe spend: ₹{{ "{:,.0f}".format(ai_plan.remaining_safe_spend) }}
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-xl-3">
+        <div class="stat-card h-100">
+            <div class="stat-label">Protected Savings Goal (20%)</div>
+            <div class="stat-number text-success">₹{{ "{:,.0f}".format(ai_plan.target_savings) }}</div>
+            <div class="text-muted small mt-2">
+                50% Needs (₹{{ "{:,.0f}".format(ai_plan.essential_pool) }}) &bull; 30% Wants (₹{{ "{:,.0f}".format(ai_plan.lifestyle_pool) }})
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Interactive Ask AI Advisor + Category Guidance -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title"><i class="bi bi-chat-dots me-2"></i>Ask AI Spending Advisor</h2>
+                <span class="v-pill">Live Budget Check</span>
+            </div>
+            <div class="v-card-body d-flex flex-column gap-3">
+                <p class="small text-muted mb-0">
+                    Not sure if you should buy something or how to recover from overspending? Ask using your real {{ active_month }} numbers:
+                </p>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn-v-secondary py-1 px-2 js-ai-quick-prompt" style="font-size:0.75rem;" data-question="How much should I spend per day?">
+                        How much per day?
+                    </button>
+                    <button type="button" class="btn-v-secondary py-1 px-2 js-ai-quick-prompt" style="font-size:0.75rem;" data-question="Can I spend ₹2000 on shopping today?">
+                        Can I spend ₹2,000?
+                    </button>
+                    <button type="button" class="btn-v-secondary py-1 px-2 js-ai-quick-prompt" style="font-size:0.75rem;" data-question="Where should I cut expenses to save more?">
+                        Where to cut back?
+                    </button>
+                </div>
+
+                <form id="aiAskForm" data-endpoint="{{ url_for('finance.api_ai_advisor_ask') }}" data-month="{{ active_month }}" data-csrf="{{ csrf_token() }}">
+                    <div class="input-group">
+                        <input type="text" id="aiQuestionInput" class="form-control" placeholder="e.g. Can I spend ₹1500 on food?" maxlength="240" required>
+                        <button type="submit" class="btn-v-primary">
+                            <i class="bi bi-send"></i> Ask
+                        </button>
+                    </div>
+                </form>
+
+                <div id="aiAnswerBox" class="p-3 rounded" style="background:var(--v-elevated);border:1px solid var(--v-border);">
+                    <div class="small text-muted mb-1"><i class="bi bi-robot me-1"></i> AI Advisor Answer</div>
+                    <div id="aiAnswerText" class="small text-white">
+                        {{ ai_plan.headline }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="v-card h-100">
+            <div class="v-card-header">
+                <h2 class="v-section-title">How Much to Spend per Category ({{ active_month }})</h2>
+                <span class="v-pill">50 / 30 / 20 Plan</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table custom-table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Category</th>
+                            <th>Spent</th>
+                            <th>AI Should Spend</th>
+                            <th>Guidance</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in ai_plan.category_guidance %}
+                            <tr>
+                                <td>
+                                    <div class="fw-medium text-white"><i class="bi {{ row.icon }} me-1 text-muted"></i>{{ row.category }}</div>
+                                    <div class="text-muted" style="font-size:0.72rem;">{{ row.bucket }}</div>
+                                </td>
+                                <td class="v-mono">₹{{ "{:,.0f}".format(row.spent) }}</td>
+                                <td class="v-mono fw-semibold text-success">₹{{ "{:,.0f}".format(row.ai_recommended_cap) }}</td>
+                                <td>
+                                    <span class="badge {% if row.cat_status == 'cut_needed' %}badge-exceeded{% elif row.cat_status == 'watch' %}badge-warning{% else %}badge-healthy{% endif %} mb-1">
+                                        {% if row.cat_status == 'cut_needed' %}Cut Needed{% elif row.cat_status == 'watch' %}Watch{% else %}On Track{% endif %}
+                                    </span>
+                                    <div class="small text-muted">{{ row.advice }}</div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
